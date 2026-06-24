@@ -1,14 +1,20 @@
-import { Errored, type Component } from "solid-js";
+import { Errored, Loading, type Component } from "solid-js";
 
 import { I18nContextProvider } from "./integrations/i18n";
+import { JazzProvider } from "./integrations/jazz/provider";
 import { Dashboard } from "./modules/dashboard/dashboard";
 import { ErrorFallback } from "./modules/fallbacks/error-fallback";
+import { LoadingFallback } from "./modules/fallbacks/loading-fallback";
 
 export const App: Component = () => {
   return (
     <I18nContextProvider>
       <Errored fallback={ErrorFallback}>
-        <Dashboard />
+        <Loading fallback={<LoadingFallback />}>
+          <JazzProvider>
+            <Dashboard />
+          </JazzProvider>
+        </Loading>
       </Errored>
     </I18nContextProvider>
   );

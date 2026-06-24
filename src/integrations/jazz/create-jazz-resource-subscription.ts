@@ -30,16 +30,22 @@ export const createJazzResourceSubscription = <
 >(
   args: CreateJazzResourceArgs<S, R>,
 ) => {
-  const [boards, { mutate }] = createJazzResource(args);
+  const [resource, setResource] = createJazzResource(args);
+
   const id = createMemo(() => args().id);
-  // oxlint-disable-next-line typescript/no-explicit-any
+
   const schema = createMemo((): any => args().schema);
-  // oxlint-disable-next-line unicorn/no-abusive-eslint-disable
-  // oxlint-disable-next-line typescript/no-unsafe-member-access typescript/no-unsafe-return typescript/no-unsafe-call
+
   createEffect(
-    () => ({ schema: schema(), id: id() }),
-    ({ id, schema }) => schema.subscribe(id, mutate),
+    () => ({ schema: schema(), id: id(), key: args().key }),
+    ({ id, schema, key }) => {
+      console.log("[createJazzResourceSubscription]", { id, schema, key });
+      return schema.subscribe(id, (value: any) => {
+        console.log("[createJazzResourceSubscription]", { key, value });
+        setResource(value);
+      });
+    },
   );
 
-  return boards;
+  return resource;
 };

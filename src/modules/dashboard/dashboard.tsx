@@ -1,19 +1,15 @@
 import { type Component } from "solid-js";
+import { useJazzAccount } from "~/integrations/jazz/provider";
 
-import { Button } from "~/ui/button/button";
+import { BoardsList } from "./boards-list";
 
 export const Dashboard: Component = () => {
+  const account = useJazzAccount();
+
   return (
     <div>
-      <header>
-        <p>
-          Edit <code>src/App.tsx</code> and save to reload.
-        </p>
-        <a href="https://github.com/solidjs/solid" target="_blank" rel="noopener noreferrer">
-          Learn Solid
-        </a>
-      </header>
-      <Button>Hello</Button>
+      <pre>{JSON.stringify(account().toJSON(), null, 2)}</pre>
+      <BoardsList />
     </div>
   );
 };

@@ -33,7 +33,6 @@ export const TaskListSchema = co.list(TaskSchema);
 
 export const BoardSchema = co.map({
   participants: ParticipantsFeedSchema,
-  description: z.string(),
   tasks: TaskListSchema,
   title: z.string(),
   activeTask: TaskSchema.optional(),

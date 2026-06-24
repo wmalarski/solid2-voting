@@ -2,7 +2,6 @@ import { JazzBrowserContextManager } from "jazz-tools/browser";
 import {
   createContext,
   createMemo,
-  createResource,
   Show,
   useContext,
   type Component,
@@ -14,28 +13,43 @@ import { BoardAccount } from "./schema";
 const createJazzContext = () => {
   const context = new JazzBrowserContextManager<typeof BoardAccount>();
 
-  const [isLoaded] = createResource(async () => {
-    // oxlint-disable-next-line typescript/no-unsafe-assignment
+  const isLoaded = createMemo(async () => {
     const apiKey = import.meta.env.VITE_JAZZ_API_KEY;
+
+    console.log("[context.createContext] start");
+
     await context.createContext({
       AccountSchema: BoardAccount,
-      sync: {
-        peer: `wss://cloud.jazz.tools?key=${apiKey}`,
-      },
+      sync: { peer: `wss://cloud.jazz.tools?key=${apiKey}` },
     });
+
+    console.log("[context.createContext] end");
+
     return true;
   });
 
   const account = createMemo(() => {
-    if (!isLoaded()) {
+    console.log("[account]");
+
+    const isLoadedResolved = isLoaded();
+
+    console.log("[account]", { isLoadedResolved });
+
+    if (!isLoadedResolved) {
       return null;
     }
 
     const currentValue = context.getCurrentValue();
+
+    console.log("[account]", { currentValue, inv: currentValue && "me" in currentValue });
+
     if (!currentValue || !("me" in currentValue)) {
       throw new Error("Error");
     }
+
     const id = currentValue.me.$jazz.id;
+
+    console.log("[account]", { id });
 
     return createJazzResourceSubscription(() => ({
       id,
@@ -58,7 +72,7 @@ const JazzContext = createContext<ReturnType<typeof createJazzContext> | null>(n
 export const JazzProvider: Component<ParentProps> = (props) => {
   const contextManager = createJazzContext();
 
-  return <JazzContext.Provider value={contextManager}>{props.children}</JazzContext.Provider>;
+  return <JazzContext value={contextManager}>{props.children}</JazzContext>;
 };
 
 export const useJazzContext = () => {
