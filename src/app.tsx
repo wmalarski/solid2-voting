@@ -1,26 +1,15 @@
-import type { Component } from 'solid-js';
+import { Errored, type Component } from "solid-js";
 
-import logo from './logo.svg';
-import { Button } from './ui/button/button';
+import { I18nContextProvider } from "./integrations/i18n";
+import { Dashboard } from "./modules/dashboard/dashboard";
+import { ErrorFallback } from "./modules/fallbacks/error-fallback";
 
 export const App: Component = () => {
   return (
-    <div >
-      <header >
-        <img src={logo} alt="logo" />
-        <p>
-          Edit <code>src/App.tsx</code> and save to reload.
-        </p>
-        <a
-          
-          href="https://github.com/solidjs/solid"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Learn Solid
-        </a>
-      </header>
-      <Button>Hello</Button>
-    </div>
+    <I18nContextProvider>
+      <Errored fallback={ErrorFallback}>
+        <Dashboard />
+      </Errored>
+    </I18nContextProvider>
   );
 };
