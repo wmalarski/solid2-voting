@@ -10,13 +10,13 @@ import {
   Accessor,
   Component,
   createContext,
+  createEffect,
   createMemo,
   createStore,
   ParentProps,
   reconcile,
   useContext,
 } from "solid-js";
-import { createEffect } from "solid-js/types/server/signals.js";
 import { createCurrentDate } from "~/integrations/jazz/create-current-date";
 import { createJazzResource } from "~/integrations/jazz/create-jazz-resource";
 import { BoardModel, mapToBoardModel } from "./board-models";

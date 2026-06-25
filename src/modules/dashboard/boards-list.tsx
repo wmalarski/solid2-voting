@@ -27,8 +27,10 @@ import { PlusIcon } from "~/ui/icons/plus-icon";
 
 import { Group } from "jazz-tools";
 import { createCurrentDate } from "~/integrations/jazz/create-current-date";
+import { AlertDialog } from "~/ui/alert-dialog/alert-dialog";
 import { Fieldset } from "~/ui/fieldset/fieldset";
 import { FormError } from "~/ui/form-error/form-error";
+import { TrashIcon } from "~/ui/icons/trash-icon";
 import { List, ListRow } from "~/ui/list/list";
 import { FormIssues, parseFormValidationError } from "~/ui/utils/forms";
 import {
@@ -37,6 +39,7 @@ import {
   BoardTitleInput,
   boardTitleInputSchema,
 } from "./board-fields";
+import { useBoardIdContext } from "./contexts/board-id-context";
 
 export const BoardsList: Component = () => {
   const account = useJazzAccount();
@@ -73,11 +76,18 @@ const BoardsListItem: Component<BoardsListItemProps> = (props) => {
     schema: BoardSchema,
   }));
 
-  return <ListRow>{board()?.title}</ListRow>;
+  return (
+    <ListRow>
+      {board()?.title}
+      <DeleteBoardDialog boardId={props.boardId} />
+    </ListRow>
+  );
 };
 
 const CreateBoardDialog: Component = () => {
   const { t } = useI18n();
+
+  const [_boardId, { setBoard }] = useBoardIdContext();
 
   const date = createCurrentDate();
   const account = useJazzAccount();
@@ -126,23 +136,25 @@ const CreateBoardDialog: Component = () => {
       { owner: group },
     );
 
-    // const boardId = board.$jazz.id;
+    const boardId = board.$jazz.id;
     accountValue.root.boards.$jazz.push(board);
 
     closeDialog(dialogId);
     event.currentTarget.reset();
+
+    setBoard(boardId);
   };
 
   return (
     <>
       <DialogTrigger color="primary" for={dialogId}>
         <PlusIcon class="size-4" />
-        {t("board.createBoard")}
+        {t("board.forms.create")}
       </DialogTrigger>
       <Dialog id={dialogId}>
         <DialogBox>
-          <DialogTitle>{t("board.createBoard")}</DialogTitle>
-          <DialogDescription>{t("board.createBoardDescription")}</DialogDescription>
+          <DialogTitle>{t("board.forms.create")}</DialogTitle>
+          <DialogDescription>{t("board.forms.createDescription")}</DialogDescription>
           <form id={formId} onSubmit={onSubmit}>
             <Fieldset>
               <FormError message={issues()?.error} />
@@ -159,6 +171,52 @@ const CreateBoardDialog: Component = () => {
         </DialogBox>
         <DialogBackdrop />
       </Dialog>
+    </>
+  );
+};
+
+type DeleteBoardDialogProps = {
+  boardId: string;
+};
+
+const DeleteBoardDialog: Component<DeleteBoardDialogProps> = (props) => {
+  const { t } = useI18n();
+
+  const account = useJazzAccount();
+
+  const boards = createJazzResourceSubscription(() => ({
+    id: account().root.boards.$jazz.id,
+    key: "DELETE",
+    options: { resolve: true },
+    schema: BoardsListSchema,
+  }));
+
+  const dialogId = createUniqueId();
+
+  const onSave = () => {
+    closeDialog(dialogId);
+    boards()?.$jazz.remove((board) => board.$jazz.id === props.boardId);
+  };
+
+  return (
+    <>
+      <DialogTrigger
+        aria-label={t("board.forms.delete")}
+        color="warning"
+        shape="circle"
+        size="sm"
+        for={dialogId}
+      >
+        <TrashIcon class="size-4" />
+      </DialogTrigger>
+      <AlertDialog
+        description={t("common.confirm")}
+        dialogId={dialogId}
+        onSave={onSave}
+        title={t("board.forms.delete")}
+        submitColor="warning"
+        submitLabel={t("common.delete")}
+      />
     </>
   );
 };
