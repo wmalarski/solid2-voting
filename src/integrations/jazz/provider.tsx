@@ -67,7 +67,7 @@ const createJazzContext = () => {
   };
 };
 
-const JazzContext = createContext<ReturnType<typeof createJazzContext> | null>(null);
+const JazzContext = createContext<ReturnType<typeof createJazzContext>>();
 
 export const JazzProvider: Component<ParentProps> = (props) => {
   const contextManager = createJazzContext();
@@ -76,11 +76,7 @@ export const JazzProvider: Component<ParentProps> = (props) => {
 };
 
 export const useJazzContext = () => {
-  const value = useContext(JazzContext);
-  if (!value) {
-    throw new Error("JazzContext not defined");
-  }
-  return value;
+  return useContext(JazzContext);
 };
 
 export const useJazzAccount = () => {

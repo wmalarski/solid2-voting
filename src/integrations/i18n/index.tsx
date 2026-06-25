@@ -69,7 +69,7 @@ export const createI18nValue = () => {
 
 type I18nContextValue = ReturnType<typeof createI18nValue>;
 
-export const I18nContext = createContext<I18nContextValue | null>(null);
+export const I18nContext = createContext<I18nContextValue>();
 
 export const I18nContextProvider: Component<ParentProps> = (props) => {
   const value = createI18nValue();
@@ -78,11 +78,5 @@ export const I18nContextProvider: Component<ParentProps> = (props) => {
 };
 
 export const useI18n = () => {
-  const context = useContext(I18nContext);
-
-  if (!context) {
-    throw new Error("I18nContext not defined");
-  }
-
-  return context;
+  return useContext(I18nContext);
 };

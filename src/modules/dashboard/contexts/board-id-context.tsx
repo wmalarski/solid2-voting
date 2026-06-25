@@ -17,7 +17,7 @@ const createBoardIdContext = () => {
   return [boardId, { setBoard }] as const;
 };
 
-const BoardIdContext = createContext<ReturnType<typeof createBoardIdContext> | null>(null);
+const BoardIdContext = createContext<ReturnType<typeof createBoardIdContext>>();
 
 export const BoardIdProvider: Component<ParentProps> = (props) => {
   const value = createBoardIdContext();
@@ -26,13 +26,7 @@ export const BoardIdProvider: Component<ParentProps> = (props) => {
 };
 
 export const useBoardIdContext = () => {
-  const context = useContext(BoardIdContext);
-
-  if (!context) {
-    throw new Error("BoardIdProvider is not defined");
-  }
-
-  return context;
+  return useContext(BoardIdContext);
 };
 
 export const useBoardIdOrThrow = () => {
