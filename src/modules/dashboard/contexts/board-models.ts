@@ -16,9 +16,11 @@ export type VoteModel = WithId<VoteInstanceInput> & {
   ownerId: string;
 };
 
-export type TaskModel = Omit<WithId<TaskInstanceInput>, "votes"> & {
-  votes: VoteModel[];
-};
+export type TaskModel = WithId<
+  Omit<TaskInstanceInput, "votes"> & {
+    votes: VoteModel[];
+  }
+>;
 
 export type BoardModel = {
   tasks: TaskModel[];

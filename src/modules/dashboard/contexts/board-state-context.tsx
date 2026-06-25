@@ -1,38 +1,53 @@
-import { BoardSchema } from "~/integrations/jazz/schema";
+import {
+  BoardInstance,
+  BoardSchema,
+  PARTICIPANTS_FEED_TYPE,
+  ParticipantsFeedSchema,
+} from "~/integrations/jazz/schema";
 import { useBoardIdOrThrow } from "./board-id-context";
 
-import { createStore, reconcile } from "solid-js";
+import {
+  Accessor,
+  Component,
+  createContext,
+  createMemo,
+  createStore,
+  ParentProps,
+  reconcile,
+  useContext,
+} from "solid-js";
 import { createEffect } from "solid-js/types/server/signals.js";
+import { createCurrentDate } from "~/integrations/jazz/create-current-date";
 import { createJazzResource } from "~/integrations/jazz/create-jazz-resource";
 import { BoardModel, mapToBoardModel } from "./board-models";
 
-// export const createCursorsFeed = (board: Accessor<BoardInstance>) => {
-//   const date = createCurrentDate();
+const createParticipantsFeed = (board: Accessor<BoardInstance>) => {
+  const date = createCurrentDate();
 
-//   const [cursors] = createResource(board, async (resolvedBoard) => {
-//     const group = resolvedBoard.$jazz.owner;
+  return createMemo(async () => {
+    const resolvedBoard = board();
 
-//     const feed = await CursorFeedSchema.getOrCreateUnique({
-//       owner: group,
-//       unique: {
-//         date: date(),
-//         origin: globalThis.location.origin,
-//         type: CURSOR_FEED_TYPE,
-//       },
-//       value: [],
-//     });
+    const group = resolvedBoard.$jazz.owner;
 
-//     if (!feed.$isLoaded) {
-//       throw new Error("feed is not loaded");
-//     }
+    const feed = await ParticipantsFeedSchema.getOrCreateUnique({
+      owner: group,
+      unique: {
+        date: date(),
+        origin: globalThis.location.origin,
+        type: PARTICIPANTS_FEED_TYPE,
+      },
+      value: [],
+    });
 
-//     resolvedBoard.$jazz.set("cursors", feed);
+    if (!feed.$isLoaded) {
+      throw new Error("feed is not loaded");
+    }
 
-//     return feed;
-//   });
+    resolvedBoard.$jazz.set("participants", feed);
 
-//   return cursors;
-// };
+    return feed;
+  });
+};
 
 const createBoardState = () => {
   const boardId = useBoardIdOrThrow();
@@ -53,8 +68,31 @@ const createBoardState = () => {
     () => ({ boardId: boardId() }),
     ({ boardId }) => {
       BoardSchema.subscribe(boardId, {}, (value) => {
-        setStore(reconcile(mapToBoardModel(value), ""));
+        setStore((store) => {
+          const updatedStore = mapToBoardModel(value);
+          reconcile(store.tasks, "id")(updatedStore.tasks);
+          store.currentTaskId = updatedStore.currentTaskId;
+        });
       });
     },
   );
+
+  const participants = createParticipantsFeed(board);
+
+  return {
+    board,
+    store,
+    participants,
+  };
+};
+
+const BoardStateContext = createContext<ReturnType<typeof createBoardState>>();
+
+export const BoardStateProvider: Component<ParentProps> = (props) => {
+  const boardState = createBoardState();
+  return <BoardStateContext value={boardState}>{props.children}</BoardStateContext>;
+};
+
+export const useBoardStateContext = () => {
+  return useContext(BoardStateContext);
 };

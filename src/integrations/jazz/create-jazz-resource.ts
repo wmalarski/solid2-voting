@@ -39,6 +39,7 @@ export const createJazzResource = <
 
     if (!root.$isLoaded) {
       console.log("[AAAAAAAAAAAAA]", { resolvedArgs });
+      throw new Error("Resource is not loaded");
     }
 
     return root as InstanceOfSchema<S>;

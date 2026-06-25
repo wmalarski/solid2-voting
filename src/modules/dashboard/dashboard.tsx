@@ -2,6 +2,7 @@ import { Show, type Component } from "solid-js";
 
 import { BoardsList } from "./boards-list";
 import { BoardIdProvider, useBoardIdContext } from "./contexts/board-id-context";
+import { BoardStateProvider } from "./contexts/board-state-context";
 
 export const Dashboard: Component = () => {
   return (
@@ -15,17 +16,10 @@ const Router: Component = () => {
   const [boardId] = useBoardIdContext();
 
   return (
-    <Show
-      when={boardId()}
-      fallback={
-        <div>
-          <BoardsList />
-        </div>
-      }
-    >
-      <div>
+    <Show when={boardId()} fallback={<BoardsList />}>
+      <BoardStateProvider>
         <BoardsList />
-      </div>
+      </BoardStateProvider>
     </Show>
   );
 };
