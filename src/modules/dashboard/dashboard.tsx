@@ -1,15 +1,31 @@
-import { type Component } from "solid-js";
-import { useJazzAccount } from "~/integrations/jazz/provider";
+import { Show, type Component } from "solid-js";
 
 import { BoardsList } from "./boards-list";
+import { BoardIdProvider, useBoardIdContext } from "./contexts/board-id-context";
 
 export const Dashboard: Component = () => {
-  const account = useJazzAccount();
+  return (
+    <BoardIdProvider>
+      <Router />
+    </BoardIdProvider>
+  );
+};
+
+const Router: Component = () => {
+  const [boardId] = useBoardIdContext();
 
   return (
-    <div>
-      <pre>{JSON.stringify(account().toJSON(), null, 2)}</pre>
-      <BoardsList />
-    </div>
+    <Show
+      when={boardId()}
+      fallback={
+        <div>
+          <BoardsList />
+        </div>
+      }
+    >
+      <div>
+        <BoardsList />
+      </div>
+    </Show>
   );
 };
