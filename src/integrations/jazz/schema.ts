@@ -67,6 +67,7 @@ export type VotesListInstance = co.loaded<typeof VotesListSchema>;
 export type TaskInstance = co.loaded<typeof TaskSchema>;
 export type TaskListInstance = co.loaded<typeof TaskListSchema>;
 export type BoardInstance = co.loaded<typeof BoardSchema>;
+export type BoardsListInstance = co.loaded<typeof BoardsListSchema>;
 export type PartipicantsFeedInstance = co.loaded<typeof ParticipantsFeedSchema>;
 
 export type SectionInstanceInput = co.input<typeof VoteSchema>;

@@ -36,7 +36,13 @@ export const createJazzResource = <
     console.log("[createJazzResource]", { resolvedArgs });
     const root = await resolvedArgs.schema.load(resolvedArgs.id, resolvedArgs.options);
     console.log("[createJazzResource]", { root });
-    return root.$isLoaded ? (root as InstanceOfSchema<S>) : null;
+
+    if (!root.$isLoaded) {
+      console.log("[AAAAAAAAAAAAA]", { resolvedArgs });
+    }
+
+    return root as InstanceOfSchema<S>;
+    // return root.$isLoaded ? (root as InstanceOfSchema<S>) : null;
   });
 
   // return createResource<

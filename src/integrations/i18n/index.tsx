@@ -11,7 +11,12 @@ import {
 
 const enDict = {
   board: {
-    
+    createBoard: "Create board",
+    createBoardDescription: "Create new voting board",
+    fields: {
+      title: "Title",
+      tasks: "Tasks",
+    },
   },
   common: {
     cancel: "Cancel",
