@@ -14,8 +14,10 @@ const enDict = {
     forms: {
       create: "Create board",
       createDescription: "Create new voting board",
-      delete: "Create board",
-      deleteDescription: "Create new voting board",
+      delete: "Delete board",
+      deleteDescription: "Delete your voting board",
+      update: "Update board",
+      updateDescription: "Update your voting board",
     },
     fields: {
       title: "Title",

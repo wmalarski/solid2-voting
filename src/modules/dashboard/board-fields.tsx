@@ -12,6 +12,7 @@ export const boardTitleInputSchema = v.string();
 
 type BoardTitleInputProps = {
   issues?: FormIssues;
+  initialValue?: string;
 };
 
 export const BoardTitleInput: Component<BoardTitleInputProps> = (props) => {
@@ -25,6 +26,7 @@ export const BoardTitleInput: Component<BoardTitleInputProps> = (props) => {
         name="title"
         required={true}
         width="full"
+        value={props.initialValue}
         {...getInvalidStateProps({
           errorMessageId: "title-error",
           isInvalid: Boolean(props.issues?.errors?.title),
