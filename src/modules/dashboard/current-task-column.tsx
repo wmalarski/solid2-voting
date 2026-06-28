@@ -1,5 +1,6 @@
-import { Component, createMemo } from "solid-js";
+import { Component, createMemo, Show } from "solid-js";
 import { useBoardStateContext } from "./contexts/board-state-context";
+import { TaskActionMenu } from "./task-action-menu";
 
 export const CurrentTaskColumn: Component = () => {
   const boardStateContext = useBoardStateContext();
@@ -12,6 +13,7 @@ export const CurrentTaskColumn: Component = () => {
   return (
     <div>
       <pre>{JSON.stringify(currentTask, null, 2)}</pre>
+      <Show when={currentTask()}>{(currentTask) => <TaskActionMenu task={currentTask()} />}</Show>
     </div>
   );
 };

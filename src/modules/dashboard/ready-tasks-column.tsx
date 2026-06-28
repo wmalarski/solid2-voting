@@ -24,6 +24,7 @@ import { FormIssues, parseFormValidationError } from "~/ui/utils/forms";
 import { BoardTasksTextarea, boardTasksTextareaSchema } from "./board-fields";
 import { TaskModel } from "./contexts/board-models";
 import { useBoardStateContext } from "./contexts/board-state-context";
+import { TaskActionMenu } from "./task-action-menu";
 
 export const ReadyTasksColumn: Component = () => {
   const boardStateContext = useBoardStateContext();
@@ -49,6 +50,7 @@ const ReadTaskListItem: Component<ReadTaskListItemProps> = (props) => {
   return (
     <ListRow>
       <pre>{JSON.stringify(props.task, null, 2)}</pre>
+      <TaskActionMenu task={props.task} />
     </ListRow>
   );
 };
