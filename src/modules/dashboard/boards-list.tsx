@@ -29,6 +29,7 @@ import { PlusIcon } from "~/ui/icons/plus-icon";
 
 import { Group } from "jazz-tools";
 import { createCurrentDate } from "~/integrations/jazz/create-current-date";
+import { mapTextArrayToTasks } from "~/integrations/jazz/utils";
 import { AlertDialog } from "~/ui/alert-dialog/alert-dialog";
 import { Fieldset } from "~/ui/fieldset/fieldset";
 import { FormError } from "~/ui/form-error/form-error";
@@ -148,7 +149,7 @@ const CreateBoardDialog: Component = () => {
     const board = BoardSchema.create(
       {
         participants,
-        tasks: parsed.output.tasks.map((text) => ({ text, votes: [], status: "todo" })),
+        tasks: mapTextArrayToTasks(parsed.output.tasks),
         title: parsed.output.title,
       },
       { owner: group },
