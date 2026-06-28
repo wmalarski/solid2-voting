@@ -3,7 +3,9 @@ import { createEffect, Show, type Component } from "solid-js";
 import { BoardsList } from "./boards-list";
 import { BoardIdProvider, useBoardIdContext } from "./contexts/board-id-context";
 import { BoardStateProvider } from "./contexts/board-state-context";
-import { TasksGrid } from "./tasks-grid";
+import { CurrentTaskColumn } from "./current-task-column";
+import { FinishedTasksColumn } from "./finished-tasks-column";
+import { ReadyTasksColumn } from "./ready-tasks-column";
 
 export const Dashboard: Component = () => {
   return (
@@ -21,7 +23,11 @@ const Router: Component = () => {
   return (
     <Show when={boardId()} fallback={<BoardsList />}>
       <BoardStateProvider>
-        <TasksGrid />
+        <div class="grid grid-cols-3">
+          <ReadyTasksColumn />
+          <CurrentTaskColumn />
+          <FinishedTasksColumn />
+        </div>
       </BoardStateProvider>
     </Show>
   );
