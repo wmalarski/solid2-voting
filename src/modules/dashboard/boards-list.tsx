@@ -52,7 +52,7 @@ export const BoardsList: Component = () => {
     return {
       id: boardsId,
       key: `BOARDS_LIST_${boardsId}`,
-      // options: { resolve: false },
+      options: { resolve: false },
       schema: BoardsListSchema,
     };
   });
@@ -75,16 +75,27 @@ type BoardsListItemProps = {
 };
 
 const BoardsListItem: Component<BoardsListItemProps> = (props) => {
+  const { t } = useI18n();
+
+  const [_boardId, { setBoard }] = useBoardIdContext();
+
   const board = createJazzResourceSubscription(() => ({
     id: props.boardId,
     key: `BOARD_ITEM_${props.boardId}`,
-    // options: { resolve: false },
+    options: { resolve: false },
     schema: BoardSchema,
   }));
+
+  const onOpenClick = () => {
+    setBoard(props.boardId);
+  };
 
   return (
     <ListRow>
       {board()?.title}
+      <Button type="button" onClick={onOpenClick} color="primary">
+        {t("common.open")}
+      </Button>
       <UpdateBoardDialog board={board()} />
       <DeleteBoardDialog boards={props.boards} boardId={props.boardId} />
     </ListRow>

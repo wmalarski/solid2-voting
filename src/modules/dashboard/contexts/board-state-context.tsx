@@ -60,7 +60,7 @@ const createBoardState = () => {
   const [board] = createJazzResource(() => ({
     id: boardId(),
     key: `BOARD_ITEM_${boardId()}`,
-    // options: { resolve: false },
+    options: { resolve: false },
     schema: BoardSchema,
   }));
 
@@ -70,6 +70,7 @@ const createBoardState = () => {
       BoardSchema.subscribe(boardId, {}, (value) => {
         setStore((store) => {
           const updatedStore = mapToBoardModel(value);
+          console.log("[createBoardState]", { value, updatedStore });
           reconcile(store.tasks, "id")(updatedStore.tasks);
           store.currentTaskId = updatedStore.currentTaskId;
         });

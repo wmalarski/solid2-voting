@@ -54,7 +54,7 @@ const createJazzContext = () => {
     return createJazzResourceSubscription(() => ({
       id,
       key: "PROVIDER",
-      options: { resolve: { root: true } },
+      options: { resolve: { profile: true, root: false } },
       schema: BoardAccount,
     }));
   });
