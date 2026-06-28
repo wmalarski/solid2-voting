@@ -1,5 +1,5 @@
-import * as v from "valibot";
 import { decode, type FormDataInfo } from "decode-formdata";
+import * as v from "valibot";
 
 export type FormIssues = {
   error?: string;
@@ -32,18 +32,15 @@ export const parseFormException = (error: { message: string }): FormIssues => {
   return { error: error.message, success: false };
 };
 
-type GetInvalidStateProps = {
-  errorMessageId: string;
-  isInvalid: boolean;
-};
+export const getInvalidProps = (key: string, issues?: FormIssues) => {
+  const isInvalid = Boolean(issues?.errors?.[key]);
 
-export const getInvalidStateProps = ({ errorMessageId, isInvalid }: GetInvalidStateProps) => {
   if (!isInvalid) {
     return {};
   }
 
   return {
-    "aria-describedby": errorMessageId,
+    "aria-describedby": `${key}-error`,
     "aria-invalid": "true" as const,
   };
 };

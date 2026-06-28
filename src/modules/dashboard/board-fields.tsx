@@ -4,7 +4,8 @@ import { useI18n } from "~/integrations/i18n";
 import { FieldError } from "~/ui/field-error/field-error";
 import { FieldsetLabel } from "~/ui/fieldset/fieldset";
 import { Input } from "~/ui/input/input";
-import { getInvalidStateProps } from "~/ui/utils/forms";
+import { Textarea } from "~/ui/textarea/textarea";
+import { getInvalidProps } from "~/ui/utils/forms";
 
 import { FormIssues } from "~/ui/utils/forms";
 
@@ -27,10 +28,7 @@ export const BoardTitleInput: Component<BoardTitleInputProps> = (props) => {
         required={true}
         width="full"
         value={props.initialValue}
-        {...getInvalidStateProps({
-          errorMessageId: "title-error",
-          isInvalid: Boolean(props.issues?.errors?.title),
-        })}
+        {...getInvalidProps("title", props.issues)}
       />
       <FieldError id="title-error" message={props.issues?.errors?.title} />
     </>
@@ -53,15 +51,12 @@ export const BoardTasksTextarea: Component<BoardTasksTextareaProps> = (props) =>
   return (
     <>
       <FieldsetLabel for="tasks">{t("board.fields.tasks")}</FieldsetLabel>
-      <Input
+      <Textarea
         id="tasks"
         name="tasks"
         required={true}
         width="full"
-        {...getInvalidStateProps({
-          errorMessageId: "tasks-error",
-          isInvalid: Boolean(props.issues?.errors?.tasks),
-        })}
+        {...getInvalidProps("tasks", props.issues)}
       />
       <FieldError id="tasks-error" message={props.issues?.errors?.tasks} />
     </>
