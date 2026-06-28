@@ -5,9 +5,7 @@ import { FieldError } from "~/ui/field-error/field-error";
 import { FieldsetLabel } from "~/ui/fieldset/fieldset";
 import { Input } from "~/ui/input/input";
 import { Textarea } from "~/ui/textarea/textarea";
-import { getInvalidProps } from "~/ui/utils/forms";
-
-import { FormIssues } from "~/ui/utils/forms";
+import { FormIssues, getInvalidProps } from "~/ui/utils/forms";
 
 export const boardTitleInputSchema = v.string();
 
@@ -25,7 +23,7 @@ export const BoardTitleInput: Component<BoardTitleInputProps> = (props) => {
       <Input
         id="title"
         name="title"
-        required={true}
+        required
         width="full"
         value={props.initialValue}
         {...getInvalidProps("title", props.issues)}
@@ -54,7 +52,7 @@ export const BoardTasksTextarea: Component<BoardTasksTextareaProps> = (props) =>
       <Textarea
         id="tasks"
         name="tasks"
-        required={true}
+        required
         width="full"
         {...getInvalidProps("tasks", props.issues)}
       />

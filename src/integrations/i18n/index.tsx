@@ -24,6 +24,15 @@ const enDict = {
       tasks: "Tasks",
     },
   },
+  tasks: {
+    forms: {
+      delete: "Delete task",
+      deleteDescription: "Delete selected task from the board",
+    },
+    fields: {
+      text: "Text",
+    },
+  },
   common: {
     cancel: "Cancel",
     clear: "Clear",
