@@ -3,6 +3,7 @@ import { decode } from "decode-formdata";
 import { Component, createSignal, createUniqueId, For } from "solid-js";
 import * as v from "valibot";
 import { useI18n } from "~/integrations/i18n";
+import { TaskListInstance } from "~/integrations/jazz/schema";
 import { mapTextArrayToTasks } from "~/integrations/jazz/utils";
 import { Button } from "~/ui/button/button";
 import {
@@ -26,7 +27,11 @@ import { TaskModel } from "./contexts/board-models";
 import { useBoardStateContext } from "./contexts/board-state-context";
 import { TaskActionMenu } from "./task-action-menu";
 
-export const ReadyTasksColumn: Component = () => {
+type ReadyTasksColumnProps = {
+  tasks: TaskListInstance;
+};
+
+export const ReadyTasksColumn: Component<ReadyTasksColumnProps> = (props) => {
   const boardStateContext = useBoardStateContext();
 
   return (
@@ -34,7 +39,7 @@ export const ReadyTasksColumn: Component = () => {
       <InsertTasksDialog />
       <pre>{JSON.stringify(boardStateContext.store.tasks, null, 2)}</pre>
       <List>
-        <For each={boardStateContext.store.tasks.filter((task) => task.status === "todo")}>
+        <For each={props.tasks.filter((task) => task.status === "todo")}>
           {(task) => <ReadTaskListItem task={task} />}
         </For>
       </List>

@@ -19,7 +19,6 @@ type CreateJazzResourceArgs<
     resolve?: ResolveQueryStrict<S, R>;
     unstable_branch?: BranchDefinition;
   };
-  source?: string;
   key?: string;
 }>;
 
