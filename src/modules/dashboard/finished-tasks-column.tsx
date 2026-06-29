@@ -1,25 +1,31 @@
-import { Component, For } from "solid-js";
+import { Component, createStore, For, onCleanup, reconcile } from "solid-js";
+import { useJazzContext } from "~/integrations/jazz/provider";
+import { TaskInstance } from "~/integrations/jazz/schema";
 import { List, ListRow } from "~/ui/list/list";
-import { TaskModel } from "./contexts/board-models";
-import { useBoardStateContext } from "./contexts/board-state-context";
 import { TaskActionMenu } from "./task-action-menu";
 
 export const FinishedTasksColumn: Component = () => {
-  const boardStateContext = useBoardStateContext();
+  const jazz = useJazzContext();
+
+  const [tasks, setTasks] = createStore<TaskInstance[]>([]);
+
+  onCleanup(
+    jazz.db.subscribeAll(jazz.app.tasks.where({ status: "done" }), (delta) => {
+      setTasks(reconcile(delta.all, "id"));
+    }),
+  );
 
   return (
     <div>
       <List>
-        <For each={boardStateContext.store.tasks.filter((task) => task.status === "done")}>
-          {(task) => <FinishedTaskListItem task={task} />}
-        </For>
+        <For each={tasks}>{(task) => <FinishedTaskListItem task={task} />}</For>
       </List>
     </div>
   );
 };
 
 type FinishedTaskListItemProps = {
-  task: TaskModel;
+  task: TaskInstance;
 };
 
 const FinishedTaskListItem: Component<FinishedTaskListItemProps> = (props) => {

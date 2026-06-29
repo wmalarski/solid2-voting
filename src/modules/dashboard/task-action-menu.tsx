@@ -2,6 +2,7 @@ import { ComponentProps } from "@solidjs/web";
 import { Component, createSignal, createUniqueId } from "solid-js";
 import * as v from "valibot";
 import { useI18n } from "~/integrations/i18n";
+import { useJazzContext } from "~/integrations/jazz/provider";
 import { TaskInstance } from "~/integrations/jazz/schema";
 import { AlertDialog } from "~/ui/alert-dialog/alert-dialog";
 import { Button } from "~/ui/button/button";
@@ -28,7 +29,6 @@ import {
   parseFormValidationError,
   transformFormData,
 } from "~/ui/utils/forms";
-import { useBoardStateContext } from "./contexts/board-state-context";
 
 type TaskActionMenuProps = {
   task: TaskInstance;
@@ -56,7 +56,7 @@ export const TaskActionMenu: Component<TaskActionMenuProps> = (props) => {
         <MenuItem onClick={onMenuClickFactory(updateDialogId)}>{t("common.update")}</MenuItem>
         <MenuItem onClick={onMenuClickFactory(deleteDialogId)}>{t("common.delete")}</MenuItem>
       </DropdownMenu>
-      <DeleteTaskDialog dialogId={deleteDialogId} taskId={props.task.$jazz.id} />
+      <DeleteTaskDialog dialogId={deleteDialogId} taskId={props.task.id} />
       <UpdateTaskDialog dialogId={updateDialogId} task={props.task} />
     </>
   );
@@ -70,11 +70,11 @@ type DeleteTaskDialogProps = {
 const DeleteTaskDialog: Component<DeleteTaskDialogProps> = (props) => {
   const { t } = useI18n();
 
-  const boardStateContext = useBoardStateContext();
+  const jazz = useJazzContext();
 
   const onSave = () => {
+    jazz.db.delete(jazz.app.tasks, props.taskId);
     closeDialog(props.dialogId);
-    boardStateContext.board().tasks.$jazz.remove((task) => task.$jazz.id === props.taskId);
   };
 
   return (
@@ -97,6 +97,8 @@ type UpdateTaskDialogProps = {
 const UpdateTaskDialog: Component<UpdateTaskDialogProps> = (props) => {
   const { t } = useI18n();
 
+  const jazz = useJazzContext();
+
   const formId = createUniqueId();
 
   const [issues, setIssues] = createSignal<FormIssues>();
@@ -116,7 +118,7 @@ const UpdateTaskDialog: Component<UpdateTaskDialogProps> = (props) => {
       return;
     }
 
-    props.task.$jazz.set("text", parsed.output.text);
+    jazz.db.update(jazz.app.tasks, props.task.id, parsed.output);
 
     closeDialog(props.dialogId);
   };

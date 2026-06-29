@@ -1,10 +1,18 @@
 import { ComponentProps } from "@solidjs/web";
 import { decode } from "decode-formdata";
-import { Component, createSignal, createUniqueId, For } from "solid-js";
+import {
+  Component,
+  createSignal,
+  createStore,
+  createUniqueId,
+  For,
+  onCleanup,
+  reconcile,
+} from "solid-js";
 import * as v from "valibot";
 import { useI18n } from "~/integrations/i18n";
-import { TaskListInstance } from "~/integrations/jazz/schema";
-import { mapTextArrayToTasks } from "~/integrations/jazz/utils";
+import { useJazzContext } from "~/integrations/jazz/provider";
+import { TaskInstance } from "~/integrations/jazz/schema";
 import { Button } from "~/ui/button/button";
 import {
   closeDialog,
@@ -23,32 +31,33 @@ import { PlusIcon } from "~/ui/icons/plus-icon";
 import { List, ListRow } from "~/ui/list/list";
 import { FormIssues, parseFormValidationError } from "~/ui/utils/forms";
 import { BoardTasksTextarea, boardTasksTextareaSchema } from "./board-fields";
-import { TaskModel } from "./contexts/board-models";
-import { useBoardStateContext } from "./contexts/board-state-context";
+import { useBoardIdOrThrow } from "./contexts/board-id-context";
 import { TaskActionMenu } from "./task-action-menu";
 
-type ReadyTasksColumnProps = {
-  tasks: TaskListInstance;
-};
+export const ReadyTasksColumn: Component = () => {
+  const jazz = useJazzContext();
 
-export const ReadyTasksColumn: Component<ReadyTasksColumnProps> = (props) => {
-  const boardStateContext = useBoardStateContext();
+  const [tasks, setTasks] = createStore<TaskInstance[]>([]);
+
+  onCleanup(
+    jazz.db.subscribeAll(jazz.app.tasks.where({ status: "todo" }), (delta) => {
+      setTasks(reconcile(delta.all, "id"));
+    }),
+  );
 
   return (
     <div>
       <InsertTasksDialog />
-      <pre>{JSON.stringify(boardStateContext.store.tasks, null, 2)}</pre>
+      <pre>{JSON.stringify(tasks, null, 2)}</pre>
       <List>
-        <For each={props.tasks.filter((task) => task.status === "todo")}>
-          {(task) => <ReadTaskListItem task={task} />}
-        </For>
+        <For each={tasks}>{(task) => <ReadTaskListItem task={task} />}</For>
       </List>
     </div>
   );
 };
 
 type ReadTaskListItemProps = {
-  task: TaskModel;
+  task: TaskInstance;
 };
 
 const ReadTaskListItem: Component<ReadTaskListItemProps> = (props) => {
@@ -63,7 +72,8 @@ const ReadTaskListItem: Component<ReadTaskListItemProps> = (props) => {
 const InsertTasksDialog: Component = () => {
   const { t } = useI18n();
 
-  const boardStateContext = useBoardStateContext();
+  const jazz = useJazzContext();
+  const boardId = useBoardIdOrThrow();
 
   const formId = createUniqueId();
   const dialogId = createUniqueId();
@@ -82,9 +92,13 @@ const InsertTasksDialog: Component = () => {
       return;
     }
 
-    const boardValue = boardStateContext.board();
+    const resolvedBoardId = boardId();
 
-    boardValue.tasks.$jazz.push(...mapTextArrayToTasks(parsed.output.tasks));
+    jazz.db.transaction((tx) => {
+      return parsed.output.tasks.map((text) =>
+        tx.insert(jazz.app.tasks, { boardId: resolvedBoardId, status: "todo", text }),
+      );
+    });
 
     closeDialog(dialogId);
     event.currentTarget.reset();

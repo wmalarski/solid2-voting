@@ -1,18 +1,19 @@
 import { ComponentProps } from "@solidjs/web";
 import { decode } from "decode-formdata";
-import { createSignal, createUniqueId, For, Loading, type Component } from "solid-js";
+import {
+  createSignal,
+  createStore,
+  createUniqueId,
+  For,
+  Loading,
+  onCleanup,
+  reconcile,
+  type Component,
+} from "solid-js";
 import * as v from "valibot";
 import { useI18n } from "~/integrations/i18n";
-import { createJazzResourceSubscription } from "~/integrations/jazz/create-jazz-resource-subscription";
-import { useJazzAccount } from "~/integrations/jazz/provider";
-import {
-  BoardInstance,
-  BoardSchema,
-  BoardsListInstance,
-  BoardsListSchema,
-  PARTICIPANTS_FEED_TYPE,
-  ParticipantsFeedSchema,
-} from "~/integrations/jazz/schema";
+import { useJazzContext } from "~/integrations/jazz/provider";
+import { BoardInstance } from "~/integrations/jazz/schema";
 import { Button } from "~/ui/button/button";
 import {
   closeDialog,
@@ -27,9 +28,6 @@ import {
 } from "~/ui/dialog/dialog";
 import { PlusIcon } from "~/ui/icons/plus-icon";
 
-import { Group } from "jazz-tools";
-import { createCurrentDate } from "~/integrations/jazz/create-current-date";
-import { mapTextArrayToTasks } from "~/integrations/jazz/utils";
 import { AlertDialog } from "~/ui/alert-dialog/alert-dialog";
 import { Fieldset } from "~/ui/fieldset/fieldset";
 import { FormError } from "~/ui/form-error/form-error";
@@ -46,33 +44,28 @@ import {
 import { useBoardIdContext } from "./contexts/board-id-context";
 
 export const BoardsList: Component = () => {
-  const account = useJazzAccount();
+  const jazz = useJazzContext();
 
-  const boards = createJazzResourceSubscription(() => {
-    const boardsId = account().root.boards.$jazz.id;
-    return {
-      id: boardsId,
-      key: `BOARDS_LIST_${boardsId}`,
-      options: { resolve: false },
-      schema: BoardsListSchema,
-    };
-  });
+  const [boards, setBoards] = createStore<BoardInstance[]>([]);
+
+  onCleanup(
+    jazz.db.subscribeAll(jazz.app.boards, (delta) => {
+      setBoards(reconcile(delta.all, "id"));
+    }),
+  );
 
   return (
     <Loading>
       <CreateBoardDialog />
       <List>
-        <For each={boards()}>
-          {(board) => <BoardsListItem boards={boards()} boardId={board.$jazz.id} />}
-        </For>
+        <For each={boards}>{(board) => <BoardsListItem board={board} />}</For>
       </List>
     </Loading>
   );
 };
 
 type BoardsListItemProps = {
-  boardId: string;
-  boards: BoardsListInstance;
+  board: BoardInstance;
 };
 
 const BoardsListItem: Component<BoardsListItemProps> = (props) => {
@@ -80,25 +73,18 @@ const BoardsListItem: Component<BoardsListItemProps> = (props) => {
 
   const [_boardId, { setBoard }] = useBoardIdContext();
 
-  const board = createJazzResourceSubscription(() => ({
-    id: props.boardId,
-    key: `BOARD_ITEM_${props.boardId}`,
-    options: { resolve: false },
-    schema: BoardSchema,
-  }));
-
   const onOpenClick = () => {
-    setBoard(props.boardId);
+    setBoard(props.board.id);
   };
 
   return (
     <ListRow>
-      {board()?.title}
+      {props.board.title}
       <Button type="button" onClick={onOpenClick} color="primary">
         {t("common.open")}
       </Button>
-      <UpdateBoardDialog board={board()} />
-      <DeleteBoardDialog boards={props.boards} boardId={props.boardId} />
+      <UpdateBoardDialog board={props.board} />
+      <DeleteBoardDialog boardId={props.board.id} />
     </ListRow>
   );
 };
@@ -106,10 +92,8 @@ const BoardsListItem: Component<BoardsListItemProps> = (props) => {
 const CreateBoardDialog: Component = () => {
   const { t } = useI18n();
 
+  const jazz = useJazzContext();
   const [_boardId, { setBoard }] = useBoardIdContext();
-
-  const date = createCurrentDate();
-  const account = useJazzAccount();
 
   const formId = createUniqueId();
   const dialogId = createUniqueId();
@@ -134,34 +118,19 @@ const CreateBoardDialog: Component = () => {
       return;
     }
 
-    const accountValue = account();
-    const group = Group.create({ owner: accountValue });
-
-    const participants = ParticipantsFeedSchema.create([], {
-      owner: group,
-      unique: {
-        date: date(),
-        origin: globalThis.location.origin,
-        type: PARTICIPANTS_FEED_TYPE,
-      },
+    const result = jazz.db.transaction((tx) => {
+      const board = tx.insert(jazz.app.boards, { title: parsed.output.title });
+      const boardId = board.id;
+      parsed.output.tasks.map((text) =>
+        jazz.db.insert(jazz.app.tasks, { boardId, status: "todo", text }),
+      );
+      return board;
     });
-
-    const board = BoardSchema.create(
-      {
-        participants,
-        tasks: mapTextArrayToTasks(parsed.output.tasks),
-        title: parsed.output.title,
-      },
-      { owner: group },
-    );
-
-    const boardId = board.$jazz.id;
-    accountValue.root.boards.$jazz.push(board);
 
     closeDialog(dialogId);
     event.currentTarget.reset();
 
-    setBoard(boardId);
+    setBoard(result.value.id);
   };
 
   return (
@@ -196,17 +165,18 @@ const CreateBoardDialog: Component = () => {
 
 type DeleteBoardDialogProps = {
   boardId: string;
-  boards: BoardsListInstance;
 };
 
 const DeleteBoardDialog: Component<DeleteBoardDialogProps> = (props) => {
   const { t } = useI18n();
 
+  const jazz = useJazzContext();
+
   const dialogId = createUniqueId();
 
   const onSave = () => {
+    jazz.db.delete(jazz.app.boards, props.boardId);
     closeDialog(dialogId);
-    props.boards.$jazz.remove((board) => board.$jazz.id === props.boardId);
   };
 
   return (
@@ -239,6 +209,8 @@ type UpdateBoardDialogProps = {
 const UpdateBoardDialog: Component<UpdateBoardDialogProps> = (props) => {
   const { t } = useI18n();
 
+  const jazz = useJazzContext();
+
   const formId = createUniqueId();
   const dialogId = createUniqueId();
 
@@ -256,7 +228,7 @@ const UpdateBoardDialog: Component<UpdateBoardDialogProps> = (props) => {
       return;
     }
 
-    props.board.$jazz.set("title", parsed.output.title);
+    jazz.db.update(jazz.app.boards, props.board.id, parsed.output);
 
     closeDialog(dialogId);
   };

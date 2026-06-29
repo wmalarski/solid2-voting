@@ -1,69 +1,72 @@
-import { JazzBrowserContextManager } from "jazz-tools/browser";
-import {
-  createContext,
-  createMemo,
-  Show,
-  useContext,
-  type Component,
-  type ParentProps,
-} from "solid-js";
-import { createJazzResourceSubscription } from "./create-jazz-resource-subscription";
-import { BoardAccount } from "./schema";
+import { BrowserAuthSecretStore, createDb } from "jazz-tools";
+import { createContext, createMemo, useContext, type Component, type ParentProps } from "solid-js";
+import { app } from "./schema";
 
 const createJazzContext = () => {
-  const context = new JazzBrowserContextManager<typeof BoardAccount>();
+  // const context = new JazzBrowserContextManager<typeof BoardAccount>();
 
-  const isLoaded = createMemo(async () => {
+  const db = createMemo(async () => {
+    const appId = "solid2-voting";
     const apiKey = import.meta.env.VITE_JAZZ_API_KEY;
-
-    console.log("[context.createContext] start");
-
-    await context.createContext({
-      AccountSchema: BoardAccount,
-      sync: { peer: `wss://cloud.jazz.tools?key=${apiKey}` },
-    });
-
-    console.log("[context.createContext] end");
-
-    return true;
+    const secret = await BrowserAuthSecretStore.getOrCreateSecret({ appId });
+    return createDb({ appId, secret, serverUrl: `https://v2.sync.jazz.tools/?key=${apiKey}` });
   });
 
-  const account = createMemo(() => {
-    console.log("[account]");
+  // const isLoaded = createMemo(async () => {
+  //   const apiKey = import.meta.env.VITE_JAZZ_API_KEY;
 
-    const isLoadedResolved = isLoaded();
+  //   console.log("[context.createContext] start");
 
-    console.log("[account]", { isLoadedResolved });
+  //   await context.createContext({
+  //     AccountSchema: BoardAccount,
+  //     sync: { peer: `wss://cloud.jazz.tools?key=${apiKey}` },
+  //   });
 
-    if (!isLoadedResolved) {
-      return null;
-    }
+  //   console.log("[context.createContext] end");
 
-    const currentValue = context.getCurrentValue();
+  //   return true;
+  // });
 
-    console.log("[account]", { currentValue, inv: currentValue && "me" in currentValue });
+  // const account = createMemo(() => {
+  //   console.log("[account]");
 
-    if (!currentValue || !("me" in currentValue)) {
-      throw new Error("Error");
-    }
+  //   const isLoadedResolved = isLoaded();
 
-    const id = currentValue.me.$jazz.id;
+  //   console.log("[account]", { isLoadedResolved });
 
-    console.log("[account]", { id });
+  //   if (!isLoadedResolved) {
+  //     return null;
+  //   }
 
-    return createJazzResourceSubscription(() => ({
-      id,
-      key: "PROVIDER",
-      options: { resolve: { profile: true, root: false } },
-      schema: BoardAccount,
-    }));
-  });
+  //   const currentValue = context.getCurrentValue();
+
+  //   console.log("[account]", { currentValue, inv: currentValue && "me" in currentValue });
+
+  //   if (!currentValue || !("me" in currentValue)) {
+  //     throw new Error("Error");
+  //   }
+
+  //   const id = currentValue.me.$jazz.id;
+
+  //   console.log("[account]", { id });
+
+  //   return createJazzResourceSubscription(() => ({
+  //     id,
+  //     key: "PROVIDER",
+  //     options: { resolve: { profile: true, root: false } },
+  //     schema: BoardAccount,
+  //   }));
+  // });
 
   return {
-    get account() {
-      return account()?.();
+    // get account() {
+    //   return account()?.();
+    // },
+    // context,
+    get db() {
+      return db();
     },
-    context,
+    app,
   };
 };
 
@@ -79,18 +82,18 @@ export const useJazzContext = () => {
   return useContext(JazzContext);
 };
 
-export const useJazzAccount = () => {
-  const value = useContext(JazzContext);
-  return createMemo(() => {
-    const account = value?.account;
-    if (!account) {
-      throw new Error("JazzContext not defined");
-    }
-    return account;
-  });
-};
+// export const useJazzAccount = () => {
+//   const value = useContext(JazzContext);
+//   return createMemo(() => {
+//     const account = value?.account;
+//     if (!account) {
+//       throw new Error("JazzContext not defined");
+//     }
+//     return account;
+//   });
+// };
 
-export const WithJazz: Component<ParentProps> = (props) => {
-  const context = useJazzContext();
-  return <Show when={context.account?.root.$isLoaded}>{props.children}</Show>;
-};
+// export const WithJazz: Component<ParentProps> = (props) => {
+//   const context = useJazzContext();
+//   return <Show when={context.account?.root.$isLoaded}>{props.children}</Show>;
+// };
