@@ -11,7 +11,7 @@ export const CurrentTaskColumn: Component = () => {
   const [activeTask, setActiveTask] = createSignal<TaskInstance>();
 
   createEffect(
-    () => ({ board: board(), db: jazz.db }),
+    () => ({ board: board(), db: jazz() }),
     ({ board, db }) => {
       if (!board.activeTaskId) {
         return;

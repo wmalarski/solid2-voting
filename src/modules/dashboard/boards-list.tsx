@@ -48,7 +48,7 @@ export const BoardsList: Component = () => {
   const [boards, setBoards] = createStore<BoardInstance[]>([]);
 
   createEffect(
-    () => ({ db: jazz.db }),
+    () => ({ db: jazz() }),
     ({ db }) => {
       return db.subscribeAll(app.boards, (delta) => {
         console.log("[delta]", delta);
@@ -129,12 +129,10 @@ const CreateBoardDialog: Component = () => {
       return;
     }
 
-    const result = jazz.db.transaction((tx) => {
+    const result = jazz().transaction((tx) => {
       const board = tx.insert(app.boards, { title: parsed.output.title });
       const boardId = board.id;
-      parsed.output.tasks.map((text) =>
-        jazz.db.insert(app.tasks, { boardId, status: "todo", text }),
-      );
+      parsed.output.tasks.map((text) => tx.insert(app.tasks, { boardId, status: "todo", text }));
       return board;
     });
 
@@ -186,7 +184,7 @@ const DeleteBoardDialog: Component<DeleteBoardDialogProps> = (props) => {
   const dialogId = createUniqueId();
 
   const onSave = () => {
-    jazz.db.delete(app.boards, props.boardId);
+    jazz().delete(app.boards, props.boardId);
     closeDialog(dialogId);
   };
 
@@ -239,7 +237,7 @@ const UpdateBoardDialog: Component<UpdateBoardDialogProps> = (props) => {
       return;
     }
 
-    jazz.db.update(app.boards, props.board.id, parsed.output);
+    jazz().update(app.boards, props.board.id, parsed.output);
 
     closeDialog(dialogId);
   };

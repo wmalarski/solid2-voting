@@ -71,15 +71,7 @@ const createJazzContext = () => {
   //   }));
   // });
 
-  return {
-    // get account() {
-    //   return account()?.();
-    // },
-    // context,
-    get db() {
-      return db();
-    },
-  };
+  return db;
 };
 
 const JazzContext = createContext<ReturnType<typeof createJazzContext>>();

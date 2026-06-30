@@ -14,7 +14,7 @@ export const FinishedTasksColumn: Component = () => {
   const [tasks, setTasks] = createStore<TaskInstance[]>([]);
 
   createEffect(
-    () => ({ db: jazz.db, board: board() }),
+    () => ({ db: jazz(), board: board() }),
     ({ board, db }) => {
       const idFilter = board.activeTaskId ? ({ id: { ne: board.activeTaskId } } as const) : {};
       return db.subscribeAll(
@@ -48,7 +48,7 @@ const FinishedTaskListItem: Component<FinishedTaskListItemProps> = (props) => {
   const board = useBoardContext();
 
   const onRetakeClick = () => {
-    jazz.db.update(app.boards, board().id, { activeTaskId: props.task.id });
+    jazz().update(app.boards, board().id, { activeTaskId: props.task.id });
   };
 
   return (

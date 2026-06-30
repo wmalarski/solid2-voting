@@ -41,7 +41,7 @@ export const ReadyTasksColumn: Component = () => {
   const [tasks, setTasks] = createStore<TaskInstance[]>([]);
 
   createEffect(
-    () => ({ db: jazz.db, board: board() }),
+    () => ({ db: jazz(), board: board() }),
     ({ board, db }) => {
       const idFilter = board.activeTaskId ? ({ id: { ne: board.activeTaskId } } as const) : {};
       return db.subscribeAll(
@@ -77,7 +77,7 @@ const ReadTaskListItem: Component<ReadTaskListItemProps> = (props) => {
   const board = useBoardContext();
 
   const onVoteClick = () => {
-    jazz.db.update(app.boards, board().id, { activeTaskId: props.task.id });
+    jazz().update(app.boards, board().id, { activeTaskId: props.task.id });
   };
 
   return (
@@ -116,7 +116,7 @@ const InsertTasksDialog: Component = () => {
 
     const boardId = board().id;
 
-    jazz.db.transaction((tx) => {
+    jazz().transaction((tx) => {
       return parsed.output.tasks.map((text) =>
         tx.insert(app.tasks, { boardId: boardId, status: "todo", text }),
       );

@@ -73,7 +73,7 @@ const DeleteTaskDialog: Component<DeleteTaskDialogProps> = (props) => {
   const jazz = useJazzContext();
 
   const onSave = () => {
-    jazz.db.delete(app.tasks, props.taskId);
+    jazz().delete(app.tasks, props.taskId);
     closeDialog(props.dialogId);
   };
 
@@ -118,7 +118,7 @@ const UpdateTaskDialog: Component<UpdateTaskDialogProps> = (props) => {
       return;
     }
 
-    jazz.db.update(app.tasks, props.task.id, parsed.output);
+    jazz().update(app.tasks, props.task.id, parsed.output);
 
     closeDialog(props.dialogId);
   };
