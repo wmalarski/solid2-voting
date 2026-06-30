@@ -1,17 +1,30 @@
 import { BrowserAuthSecretStore, createDb } from "jazz-tools";
-import { createContext, createMemo, useContext, type Component, type ParentProps } from "solid-js";
-import { app } from "./schema";
+import {
+  createContext,
+  createMemo,
+  onCleanup,
+  useContext,
+  type Component,
+  type ParentProps,
+} from "solid-js";
 
 const createJazzContext = () => {
   // const context = new JazzBrowserContextManager<typeof BoardAccount>();
 
   const db = createMemo(async () => {
     const appId = "solid2-voting";
-    const apiKey = import.meta.env.VITE_JAZZ_API_KEY;
     const secret = await BrowserAuthSecretStore.getOrCreateSecret({ appId });
-    return createDb({ appId, secret, serverUrl: `https://v2.sync.jazz.tools/?key=${apiKey}` });
+    // const apiKey = import.meta.env.VITE_JAZZ_API_KEY;
+    // const serverUrl = `https://v2.sync.jazz.tools/?key=${apiKey}`;
+
+    const db = await createDb({ appId, secret });
+
+    return db;
   });
 
+  onCleanup(async () => {
+    await db().shutdown();
+  });
   // const isLoaded = createMemo(async () => {
   //   const apiKey = import.meta.env.VITE_JAZZ_API_KEY;
 
@@ -66,7 +79,6 @@ const createJazzContext = () => {
     get db() {
       return db();
     },
-    app,
   };
 };
 

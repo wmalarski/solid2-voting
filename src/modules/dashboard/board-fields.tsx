@@ -25,7 +25,7 @@ export const BoardTitleInput: Component<BoardTitleInputProps> = (props) => {
         name="title"
         required
         width="full"
-        value={props.initialValue}
+        value={props.initialValue ?? ""}
         {...getInvalidProps("title", props.issues)}
       />
       <FieldError id="title-error" message={props.issues?.errors?.title} />

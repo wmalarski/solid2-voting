@@ -1,6 +1,6 @@
-import { Component, createStore, For, onCleanup, reconcile } from "solid-js";
+import { Component, createEffect, createStore, For, reconcile } from "solid-js";
 import { useJazzContext } from "~/integrations/jazz/provider";
-import { TaskInstance } from "~/integrations/jazz/schema";
+import { app, TaskInstance } from "~/integrations/jazz/schema";
 import { List, ListRow } from "~/ui/list/list";
 import { TaskActionMenu } from "./task-action-menu";
 
@@ -9,10 +9,15 @@ export const FinishedTasksColumn: Component = () => {
 
   const [tasks, setTasks] = createStore<TaskInstance[]>([]);
 
-  onCleanup(
-    jazz.db.subscribeAll(jazz.app.tasks.where({ status: "done" }), (delta) => {
-      setTasks(reconcile(delta.all, "id"));
-    }),
+  createEffect(
+    () => ({ db: jazz.db }),
+    () => {
+      return jazz.db.subscribeAll(app.tasks.where({ status: "done" }), (delta) => {
+        setTasks((current) => {
+          reconcile(delta.all, "id")(current);
+        });
+      });
+    },
   );
 
   return (

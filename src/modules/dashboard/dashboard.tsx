@@ -1,4 +1,6 @@
 import { Show, type Component } from "solid-js";
+import { useI18n } from "~/integrations/i18n";
+import { Button } from "~/ui/button/button";
 import { BoardsList } from "./boards-list";
 import { BoardIdProvider, useBoardIdContext } from "./contexts/board-id-context";
 import { CurrentTaskColumn } from "./current-task-column";
@@ -24,11 +26,24 @@ const Router: Component = () => {
 };
 
 const TasksGrid: Component = () => {
+  const { t } = useI18n();
+
+  const [_boardId, { setBoard }] = useBoardIdContext();
+
+  const onBackClick = () => {
+    setBoard(null);
+  };
+
   return (
-    <div class="grid grid-cols-3">
-      <ReadyTasksColumn />
-      <CurrentTaskColumn />
-      <FinishedTasksColumn />
+    <div>
+      <Button type="button" onClick={onBackClick}>
+        {t("common.cancel")}
+      </Button>
+      <div class="grid grid-cols-3">
+        <ReadyTasksColumn />
+        <CurrentTaskColumn />
+        <FinishedTasksColumn />
+      </div>
     </div>
   );
 };

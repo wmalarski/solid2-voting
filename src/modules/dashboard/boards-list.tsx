@@ -1,19 +1,20 @@
 import { ComponentProps } from "@solidjs/web";
 import { decode } from "decode-formdata";
 import {
+  createEffect,
   createSignal,
   createStore,
   createUniqueId,
   For,
   Loading,
-  onCleanup,
   reconcile,
   type Component,
 } from "solid-js";
 import * as v from "valibot";
 import { useI18n } from "~/integrations/i18n";
 import { useJazzContext } from "~/integrations/jazz/provider";
-import { BoardInstance } from "~/integrations/jazz/schema";
+import { app, BoardInstance } from "~/integrations/jazz/schema";
+import { AlertDialog } from "~/ui/alert-dialog/alert-dialog";
 import { Button } from "~/ui/button/button";
 import {
   closeDialog,
@@ -26,12 +27,10 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "~/ui/dialog/dialog";
-import { PlusIcon } from "~/ui/icons/plus-icon";
-
-import { AlertDialog } from "~/ui/alert-dialog/alert-dialog";
 import { Fieldset } from "~/ui/fieldset/fieldset";
 import { FormError } from "~/ui/form-error/form-error";
 import { PencilIcon } from "~/ui/icons/pencil-icon";
+import { PlusIcon } from "~/ui/icons/plus-icon";
 import { TrashIcon } from "~/ui/icons/trash-icon";
 import { List, ListRow } from "~/ui/list/list";
 import { FormIssues, parseFormValidationError } from "~/ui/utils/forms";
@@ -48,14 +47,26 @@ export const BoardsList: Component = () => {
 
   const [boards, setBoards] = createStore<BoardInstance[]>([]);
 
-  onCleanup(
-    jazz.db.subscribeAll(jazz.app.boards, (delta) => {
-      setBoards(reconcile(delta.all, "id"));
-    }),
+  createEffect(
+    () => ({ db: jazz.db }),
+    ({ db }) => {
+      return db.subscribeAll(app.boards, (delta) => {
+        console.log("[delta]", delta);
+
+        setBoards((current) => {
+          reconcile(delta.all, "id")(current);
+          // console.log("[reconciled]", reconciled);
+          // return current;
+        });
+
+        // setBoards(reconcile(delta.all, "id"));
+      });
+    },
   );
 
   return (
     <Loading>
+      <pre>{JSON.stringify(boards, null, 2)}</pre>
       <CreateBoardDialog />
       <List>
         <For each={boards}>{(board) => <BoardsListItem board={board} />}</For>
@@ -119,10 +130,10 @@ const CreateBoardDialog: Component = () => {
     }
 
     const result = jazz.db.transaction((tx) => {
-      const board = tx.insert(jazz.app.boards, { title: parsed.output.title });
+      const board = tx.insert(app.boards, { title: parsed.output.title });
       const boardId = board.id;
       parsed.output.tasks.map((text) =>
-        jazz.db.insert(jazz.app.tasks, { boardId, status: "todo", text }),
+        jazz.db.insert(app.tasks, { boardId, status: "todo", text }),
       );
       return board;
     });
@@ -175,7 +186,7 @@ const DeleteBoardDialog: Component<DeleteBoardDialogProps> = (props) => {
   const dialogId = createUniqueId();
 
   const onSave = () => {
-    jazz.db.delete(jazz.app.boards, props.boardId);
+    jazz.db.delete(app.boards, props.boardId);
     closeDialog(dialogId);
   };
 
@@ -228,7 +239,7 @@ const UpdateBoardDialog: Component<UpdateBoardDialogProps> = (props) => {
       return;
     }
 
-    jazz.db.update(jazz.app.boards, props.board.id, parsed.output);
+    jazz.db.update(app.boards, props.board.id, parsed.output);
 
     closeDialog(dialogId);
   };

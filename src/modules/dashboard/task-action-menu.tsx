@@ -3,7 +3,7 @@ import { Component, createSignal, createUniqueId } from "solid-js";
 import * as v from "valibot";
 import { useI18n } from "~/integrations/i18n";
 import { useJazzContext } from "~/integrations/jazz/provider";
-import { TaskInstance } from "~/integrations/jazz/schema";
+import { app, TaskInstance } from "~/integrations/jazz/schema";
 import { AlertDialog } from "~/ui/alert-dialog/alert-dialog";
 import { Button } from "~/ui/button/button";
 import {
@@ -73,7 +73,7 @@ const DeleteTaskDialog: Component<DeleteTaskDialogProps> = (props) => {
   const jazz = useJazzContext();
 
   const onSave = () => {
-    jazz.db.delete(jazz.app.tasks, props.taskId);
+    jazz.db.delete(app.tasks, props.taskId);
     closeDialog(props.dialogId);
   };
 
@@ -118,7 +118,7 @@ const UpdateTaskDialog: Component<UpdateTaskDialogProps> = (props) => {
       return;
     }
 
-    jazz.db.update(jazz.app.tasks, props.task.id, parsed.output);
+    jazz.db.update(app.tasks, props.task.id, parsed.output);
 
     closeDialog(props.dialogId);
   };

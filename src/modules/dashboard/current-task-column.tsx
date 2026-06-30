@@ -1,6 +1,6 @@
 import { Component, createEffect, createSignal, Show } from "solid-js";
 import { useJazzContext } from "~/integrations/jazz/provider";
-import { BoardInstance, TaskInstance } from "~/integrations/jazz/schema";
+import { app, BoardInstance, TaskInstance } from "~/integrations/jazz/schema";
 import { useBoardIdOrThrow } from "./contexts/board-id-context";
 import { TaskActionMenu } from "./task-action-menu";
 
@@ -12,7 +12,7 @@ export const CurrentTaskColumn: Component = () => {
   const [board, setBoard] = createSignal<BoardInstance>();
 
   createEffect(boardId, (boardId) => {
-    return jazz.db.subscribeAll(jazz.app.boards.where({ id: boardId }), (delta) => {
+    return jazz.db.subscribeAll(app.boards.where({ id: boardId }), (delta) => {
       setBoard(delta.all.at(0) ?? undefined);
     });
   });
@@ -24,7 +24,7 @@ export const CurrentTaskColumn: Component = () => {
       return;
     }
 
-    return jazz.db.subscribeAll(jazz.app.tasks.where({ id: board.activeTaskId }), (delta) => {
+    return jazz.db.subscribeAll(app.tasks.where({ id: board.activeTaskId }), (delta) => {
       setActiveTask(delta.all.at(0) ?? undefined);
     });
   });

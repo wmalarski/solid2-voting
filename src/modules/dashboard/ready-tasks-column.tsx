@@ -2,17 +2,17 @@ import { ComponentProps } from "@solidjs/web";
 import { decode } from "decode-formdata";
 import {
   Component,
+  createEffect,
   createSignal,
   createStore,
   createUniqueId,
   For,
-  onCleanup,
   reconcile,
 } from "solid-js";
 import * as v from "valibot";
 import { useI18n } from "~/integrations/i18n";
 import { useJazzContext } from "~/integrations/jazz/provider";
-import { TaskInstance } from "~/integrations/jazz/schema";
+import { app, TaskInstance } from "~/integrations/jazz/schema";
 import { Button } from "~/ui/button/button";
 import {
   closeDialog,
@@ -39,10 +39,15 @@ export const ReadyTasksColumn: Component = () => {
 
   const [tasks, setTasks] = createStore<TaskInstance[]>([]);
 
-  onCleanup(
-    jazz.db.subscribeAll(jazz.app.tasks.where({ status: "todo" }), (delta) => {
-      setTasks(reconcile(delta.all, "id"));
-    }),
+  createEffect(
+    () => ({ db: jazz.db }),
+    () => {
+      return jazz.db.subscribeAll(app.tasks.where({ status: "todo" }), (delta) => {
+        setTasks((current) => {
+          reconcile(delta.all, "id")(current);
+        });
+      });
+    },
   );
 
   return (
@@ -96,7 +101,7 @@ const InsertTasksDialog: Component = () => {
 
     jazz.db.transaction((tx) => {
       return parsed.output.tasks.map((text) =>
-        tx.insert(jazz.app.tasks, { boardId: resolvedBoardId, status: "todo", text }),
+        tx.insert(app.tasks, { boardId: resolvedBoardId, status: "todo", text }),
       );
     });
 
