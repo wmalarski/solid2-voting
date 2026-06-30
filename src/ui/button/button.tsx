@@ -2,7 +2,7 @@ import { type Component, omit } from "solid-js";
 import type { ComponentVariantProps } from "../utils/types";
 import { buttonRecipe } from "./button.recipe";
 
-const buttonOmit = ["behaviour", "color", "isLoading", "shape", "size", "variant"] as const;
+export const buttonOmit = ["behaviour", "color", "isLoading", "shape", "size", "variant"] as const;
 
 export type ButtonProps = ComponentVariantProps<"button", typeof buttonRecipe>;
 

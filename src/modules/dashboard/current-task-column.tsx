@@ -1,4 +1,4 @@
-import { Component, createEffect, createSignal, createUniqueId, Show } from "solid-js";
+import { Component, createEffect, createSignal, createUniqueId, For, Show } from "solid-js";
 import { useI18n } from "~/integrations/i18n";
 import { useJazzContext } from "~/integrations/jazz/provider";
 import { app, TaskInstance } from "~/integrations/jazz/schema";
@@ -6,6 +6,7 @@ import { AlertDialog } from "~/ui/alert-dialog/alert-dialog";
 import { Button } from "~/ui/button/button";
 import { DialogTrigger } from "~/ui/dialog/dialog";
 import { ArrowLeftIcon } from "~/ui/icons/arrow-left-icon";
+import { ToggleButton, ToggleButtonGroup } from "~/ui/toggle-button/toggle-button";
 import { useBoardContext } from "./contexts/board-context";
 import { TaskActionMenu } from "./task-action-menu";
 
@@ -35,12 +36,27 @@ export const CurrentTaskColumn: Component = () => {
         {(activeTask) => (
           <>
             <TaskActionMenu task={activeTask()} />
+            <VotingForm />
             <MoveToReadyDialog activeTask={activeTask()} />
             <ShowVotesButton activeTask={activeTask()} />
           </>
         )}
       </Show>
     </div>
+  );
+};
+
+const fibonacciSequence = [1, 2, 3, 5, 8, 13, 20];
+
+const VotingForm: Component = () => {
+  return (
+    <form>
+      <ToggleButtonGroup>
+        <For each={fibonacciSequence}>
+          {(value) => <ToggleButton name="vote" aria-label={String(value)} />}
+        </For>
+      </ToggleButtonGroup>
+    </form>
   );
 };
 
