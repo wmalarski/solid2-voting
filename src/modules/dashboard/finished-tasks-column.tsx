@@ -3,6 +3,7 @@ import { useI18n } from "~/integrations/i18n";
 import { useJazzContext } from "~/integrations/jazz/provider";
 import { app, TaskInstance } from "~/integrations/jazz/schema";
 import { Button } from "~/ui/button/button";
+import { ArrowLeftIcon } from "~/ui/icons/arrow-left-icon";
 import { List, ListRow } from "~/ui/list/list";
 import { useBoardContext } from "./contexts/board-context";
 import { TaskActionMenu } from "./task-action-menu";
@@ -55,6 +56,7 @@ const FinishedTaskListItem: Component<FinishedTaskListItemProps> = (props) => {
     <ListRow>
       <pre>{JSON.stringify(props.task, null, 2)}</pre>
       <Button onClick={onRetakeClick} disabled={Boolean(board().activeTaskId)} type="button">
+        <ArrowLeftIcon class="size-4" />
         {t("tasks.voting.retake")}
       </Button>
       <TaskActionMenu task={props.task} />

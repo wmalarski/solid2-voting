@@ -28,6 +28,7 @@ const enDict = {
     forms: {
       delete: "Delete task",
       deleteDescription: "Delete selected task from the board",
+      moveToReady: "Move to Ready",
     },
     fields: {
       text: "Text",
@@ -35,6 +36,7 @@ const enDict = {
     voting: {
       vote: "Vote",
       retake: "Retake",
+      show: "Show",
     },
   },
   common: {

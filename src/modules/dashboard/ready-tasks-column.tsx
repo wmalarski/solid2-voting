@@ -27,6 +27,7 @@ import {
 } from "~/ui/dialog/dialog";
 import { Fieldset } from "~/ui/fieldset/fieldset";
 import { FormError } from "~/ui/form-error/form-error";
+import { ArrowRightIcon } from "~/ui/icons/arrow-right-icon";
 import { PlusIcon } from "~/ui/icons/plus-icon";
 import { List, ListRow } from "~/ui/list/list";
 import { FormIssues, parseFormValidationError } from "~/ui/utils/forms";
@@ -58,7 +59,6 @@ export const ReadyTasksColumn: Component = () => {
   return (
     <div>
       <InsertTasksDialog />
-      <pre>{JSON.stringify(tasks, null, 2)}</pre>
       <List>
         <For each={tasks}>{(task) => <ReadTaskListItem task={task} />}</For>
       </List>
@@ -85,6 +85,7 @@ const ReadTaskListItem: Component<ReadTaskListItemProps> = (props) => {
       <pre>{JSON.stringify(props.task, null, 2)}</pre>
       <Button onClick={onVoteClick} disabled={Boolean(board().activeTaskId)} type="button">
         {t("tasks.voting.vote")}
+        <ArrowRightIcon class="size-4" />
       </Button>
       <TaskActionMenu task={props.task} />
     </ListRow>

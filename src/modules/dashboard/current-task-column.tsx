@@ -1,6 +1,11 @@
-import { Component, createEffect, createSignal, Show } from "solid-js";
+import { Component, createEffect, createSignal, createUniqueId, Show } from "solid-js";
+import { useI18n } from "~/integrations/i18n";
 import { useJazzContext } from "~/integrations/jazz/provider";
 import { app, TaskInstance } from "~/integrations/jazz/schema";
+import { AlertDialog } from "~/ui/alert-dialog/alert-dialog";
+import { Button } from "~/ui/button/button";
+import { DialogTrigger } from "~/ui/dialog/dialog";
+import { ArrowLeftIcon } from "~/ui/icons/arrow-left-icon";
 import { useBoardContext } from "./contexts/board-context";
 import { TaskActionMenu } from "./task-action-menu";
 
@@ -26,7 +31,71 @@ export const CurrentTaskColumn: Component = () => {
   return (
     <div>
       <pre>{JSON.stringify(activeTask(), null, 2)}</pre>
-      <Show when={activeTask()}>{(currentTask) => <TaskActionMenu task={currentTask()} />}</Show>
+      <Show when={activeTask()}>
+        {(activeTask) => (
+          <>
+            <TaskActionMenu task={activeTask()} />
+            <MoveToReadyDialog activeTask={activeTask()} />
+            <ShowVotesButton activeTask={activeTask()} />
+          </>
+        )}
+      </Show>
     </div>
+  );
+};
+
+type MoveToReadyDialogProps = {
+  activeTask: TaskInstance;
+};
+
+const MoveToReadyDialog: Component<MoveToReadyDialogProps> = (props) => {
+  const { t } = useI18n();
+
+  const jazz = useJazzContext();
+
+  const dialogId = createUniqueId();
+
+  const onSave = () => {
+    jazz().transaction((tx) => {
+      tx.update(app.boards, props.activeTask.boardId, { activeTaskId: null });
+      tx.update(app.tasks, props.activeTask.id, { status: "todo" });
+    });
+  };
+
+  return (
+    <>
+      <DialogTrigger color="primary" for={dialogId}>
+        <ArrowLeftIcon class="size-4" />
+        {t("tasks.forms.moveToReady")}
+      </DialogTrigger>
+      <AlertDialog
+        description={t("common.confirm")}
+        dialogId={dialogId}
+        onSave={onSave}
+        title={t("tasks.forms.moveToReady")}
+        submitColor="warning"
+        submitLabel={t("common.save")}
+      />
+    </>
+  );
+};
+
+type ShowVotesButtonProps = {
+  activeTask: TaskInstance;
+};
+
+const ShowVotesButton: Component<ShowVotesButtonProps> = (props) => {
+  const { t } = useI18n();
+
+  const jazz = useJazzContext();
+
+  const onShowClick = () => {
+    jazz().update(app.tasks, props.activeTask.id, { status: "done" });
+  };
+
+  return (
+    <Button type="button" onClick={onShowClick}>
+      {t("tasks.voting.show")}
+    </Button>
   );
 };
