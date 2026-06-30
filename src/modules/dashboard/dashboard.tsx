@@ -1,7 +1,8 @@
-import { Show, type Component } from "solid-js";
+import { Loading, Show, type Component } from "solid-js";
 import { useI18n } from "~/integrations/i18n";
 import { Button } from "~/ui/button/button";
 import { BoardsList } from "./boards-list";
+import { BoardProvider } from "./contexts/board-context";
 import { BoardIdProvider, useBoardIdContext } from "./contexts/board-id-context";
 import { CurrentTaskColumn } from "./current-task-column";
 import { FinishedTasksColumn } from "./finished-tasks-column";
@@ -20,7 +21,11 @@ const Router: Component = () => {
 
   return (
     <Show when={boardId()} fallback={<BoardsList />}>
-      <TasksGrid />
+      <Loading fallback="Router">
+        <BoardProvider>
+          <TasksGrid />
+        </BoardProvider>
+      </Loading>
     </Show>
   );
 };

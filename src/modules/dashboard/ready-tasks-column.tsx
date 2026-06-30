@@ -31,18 +31,20 @@ import { PlusIcon } from "~/ui/icons/plus-icon";
 import { List, ListRow } from "~/ui/list/list";
 import { FormIssues, parseFormValidationError } from "~/ui/utils/forms";
 import { BoardTasksTextarea, boardTasksTextareaSchema } from "./board-fields";
-import { useBoardIdOrThrow } from "./contexts/board-id-context";
+import { useBoardContext } from "./contexts/board-context";
 import { TaskActionMenu } from "./task-action-menu";
 
 export const ReadyTasksColumn: Component = () => {
   const jazz = useJazzContext();
+  const board = useBoardContext();
 
   const [tasks, setTasks] = createStore<TaskInstance[]>([]);
 
   createEffect(
-    () => ({ db: jazz.db }),
-    () => {
-      return jazz.db.subscribeAll(app.tasks.where({ status: "todo" }), (delta) => {
+    () => ({ db: jazz.db, activeTaskId: board().activeTaskId }),
+    ({ activeTaskId, db }) => {
+      const idFilter = activeTaskId ? ({ id: { ne: activeTaskId } } as const) : {};
+      return db.subscribeAll(app.tasks.where({ status: "todo", ...idFilter }), (delta) => {
         setTasks((current) => {
           reconcile(delta.all, "id")(current);
         });
@@ -78,7 +80,7 @@ const InsertTasksDialog: Component = () => {
   const { t } = useI18n();
 
   const jazz = useJazzContext();
-  const boardId = useBoardIdOrThrow();
+  const board = useBoardContext();
 
   const formId = createUniqueId();
   const dialogId = createUniqueId();
@@ -97,11 +99,11 @@ const InsertTasksDialog: Component = () => {
       return;
     }
 
-    const resolvedBoardId = boardId();
+    const boardId = board().id;
 
     jazz.db.transaction((tx) => {
       return parsed.output.tasks.map((text) =>
-        tx.insert(app.tasks, { boardId: resolvedBoardId, status: "todo", text }),
+        tx.insert(app.tasks, { boardId: boardId, status: "todo", text }),
       );
     });
 
