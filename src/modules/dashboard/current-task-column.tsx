@@ -11,13 +11,13 @@ export const CurrentTaskColumn: Component = () => {
   const [activeTask, setActiveTask] = createSignal<TaskInstance>();
 
   createEffect(
-    () => board().activeTaskId,
-    (activeTaskId) => {
-      if (!activeTaskId) {
+    () => ({ board: board(), db: jazz.db }),
+    ({ board, db }) => {
+      if (!board.activeTaskId) {
         return;
       }
 
-      return jazz.db.subscribeAll(app.tasks.where({ id: activeTaskId }), (delta) => {
+      return db.subscribeAll(app.tasks.where({ id: board.activeTaskId }), (delta) => {
         setActiveTask(delta.all.at(0) ?? undefined);
       });
     },

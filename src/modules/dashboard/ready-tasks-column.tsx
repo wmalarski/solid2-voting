@@ -41,14 +41,17 @@ export const ReadyTasksColumn: Component = () => {
   const [tasks, setTasks] = createStore<TaskInstance[]>([]);
 
   createEffect(
-    () => ({ db: jazz.db, activeTaskId: board().activeTaskId }),
-    ({ activeTaskId, db }) => {
-      const idFilter = activeTaskId ? ({ id: { ne: activeTaskId } } as const) : {};
-      return db.subscribeAll(app.tasks.where({ status: "todo", ...idFilter }), (delta) => {
-        setTasks((current) => {
-          reconcile(delta.all, "id")(current);
-        });
-      });
+    () => ({ db: jazz.db, board: board() }),
+    ({ board, db }) => {
+      const idFilter = board.activeTaskId ? ({ id: { ne: board.activeTaskId } } as const) : {};
+      return db.subscribeAll(
+        app.tasks.where({ status: "todo", boardId: board.id, ...idFilter }),
+        (delta) => {
+          setTasks((current) => {
+            reconcile(delta.all, "id")(current);
+          });
+        },
+      );
     },
   );
 
@@ -68,9 +71,21 @@ type ReadTaskListItemProps = {
 };
 
 const ReadTaskListItem: Component<ReadTaskListItemProps> = (props) => {
+  const { t } = useI18n();
+
+  const jazz = useJazzContext();
+  const board = useBoardContext();
+
+  const onVoteClick = () => {
+    jazz.db.update(app.boards, board().id, { activeTaskId: props.task.id });
+  };
+
   return (
     <ListRow>
       <pre>{JSON.stringify(props.task, null, 2)}</pre>
+      <Button onClick={onVoteClick} disabled={Boolean(board().activeTaskId)} type="button">
+        {t("tasks.voting.vote")}
+      </Button>
       <TaskActionMenu task={props.task} />
     </ListRow>
   );

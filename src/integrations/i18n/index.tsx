@@ -32,6 +32,10 @@ const enDict = {
     fields: {
       text: "Text",
     },
+    voting: {
+      vote: "Vote",
+      retake: "Retake",
+    },
   },
   common: {
     cancel: "Cancel",
