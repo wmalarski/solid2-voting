@@ -72,15 +72,17 @@ const createParticipantsPush = () => {
       const interval = setInterval(async () => {
         console.log("[INTERVAL]");
 
-        const participant = await db.one(
-          app.participants.where({ boardId, userId: session.user_id }),
-        );
+        await db.transaction(async (tx) => {
+          const participant = await tx.one(
+            app.participants.where({ boardId, userId: session.user_id }),
+          );
 
-        console.log("[INTERVAL]", participant);
+          console.log("[INTERVAL]", participant);
 
-        if (participant) {
-          db.update(app.participants, participant.id, { lastActive: new Date() });
-        }
+          if (participant) {
+            tx.update(app.participants, participant.id, { lastActive: new Date() });
+          }
+        });
       }, PARTICIPANT_PUSH_INTERVAL_MS);
 
       return () => clearInterval(interval);

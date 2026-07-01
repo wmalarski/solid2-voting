@@ -1,9 +1,21 @@
-import { Component, createEffect, createSignal, createUniqueId, For, Show } from "solid-js";
+import { ComponentProps } from "@solidjs/web";
+import { decode } from "decode-formdata";
+import {
+  Component,
+  createEffect,
+  createSignal,
+  createStore,
+  createUniqueId,
+  For,
+  reconcile,
+  Show,
+} from "solid-js";
+import * as v from "valibot";
 import { useI18n } from "~/integrations/i18n";
-import { useAuthContext } from "~/integrations/jazz/auth-provider";
+import { useSessionOrThrow } from "~/integrations/jazz/auth-provider";
 import { DONE_TASK_STATUS, TODO_TASK_STATUS } from "~/integrations/jazz/constants";
 import { useJazzContext } from "~/integrations/jazz/provider";
-import { app, TaskInstance } from "~/integrations/jazz/schema";
+import { app, TaskInstance, VoteInstance } from "~/integrations/jazz/schema";
 import { AlertDialog } from "~/ui/alert-dialog/alert-dialog";
 import { Button } from "~/ui/button/button";
 import { DialogTrigger } from "~/ui/dialog/dialog";
@@ -38,7 +50,8 @@ export const CurrentTaskColumn: Component = () => {
         {(activeTask) => (
           <>
             <TaskActionMenu task={activeTask()} />
-            <VotingForm />
+            <VotingForm activeTask={activeTask()} />
+            <VotesList activeTask={activeTask()} />
             <MoveToReadyDialog activeTask={activeTask()} />
             <ShowVotesButton activeTask={activeTask()} />
           </>
@@ -48,20 +61,79 @@ export const CurrentTaskColumn: Component = () => {
   );
 };
 
-const fibonacciSequence = [1, 2, 3, 5, 8, 13, 20];
+const fibonacciSequence = [0, 1, 2, 3, 5, 8, 13, 20];
 
-const VotingForm: Component = () => {
-  const authContext = useAuthContext();
+type VotingFormProps = {
+  activeTask: TaskInstance;
+};
+
+const VotingForm: Component<VotingFormProps> = (props) => {
+  const jazz = useJazzContext();
+  const session = useSessionOrThrow();
+
+  const onChange: ComponentProps<"form">["onChange"] = async (event) => {
+    event.preventDefault();
+
+    const formData = new FormData(event.currentTarget);
+
+    const parsed = v.safeParse(
+      v.object({
+        vote: v.number(),
+      }),
+      decode(formData, { numbers: ["vote"] }),
+    );
+
+    if (!parsed.success) {
+      return;
+    }
+
+    const userId = session().user_id;
+    const taskId = props.activeTask.id;
+    const db = jazz();
+
+    const vote = await db.one(app.votes.where({ userId, taskId }));
+
+    if (vote) {
+      db.update(app.votes, vote.id, { vote: parsed.output.vote });
+      return;
+    }
+
+    db.insert(app.votes, { taskId, userId, vote: parsed.output.vote });
+  };
 
   return (
-    <form>
-      <pre>{JSON.stringify(authContext(), null, 2)}</pre>
+    <form onChange={onChange}>
       <ToggleButtonGroup>
         <For each={fibonacciSequence}>
-          {(value) => <ToggleButton name="vote" aria-label={String(value)} />}
+          {(value) => <ToggleButton value={value} name="vote" aria-label={String(value)} />}
         </For>
       </ToggleButtonGroup>
     </form>
+  );
+};
+
+type VotesListProps = {
+  activeTask: TaskInstance;
+};
+
+const VotesList: Component<VotesListProps> = (props) => {
+  const jazz = useJazzContext();
+
+  const [votes, setVotes] = createStore<VoteInstance[]>([]);
+
+  createEffect(
+    () => ({ db: jazz(), activeTaskId: props.activeTask.id }),
+    ({ activeTaskId, db }) => {
+      return db.subscribeAll(app.votes.where({ taskId: activeTaskId }), (delta) => {
+        setVotes(reconcile(delta.all, "id"));
+      });
+    },
+  );
+
+  return (
+    <>
+      <For each={votes}>{(vote) => <pre>{JSON.stringify(vote, null, 2)}</pre>}</For>
+    </>
   );
 };
 
