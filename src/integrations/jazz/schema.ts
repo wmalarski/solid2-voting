@@ -16,20 +16,36 @@ import { schema as s } from "jazz-tools";
 //     onCreate: (newGroup) => newGroup.makePublic(),
 //   });
 
+const BOARDS_TABLE = "boards";
+const TASKS_TABLE = "tasks";
+
 const schema = {
   votes: s.table({
     vote: s.int(),
-    taskId: s.ref("tasks"),
+    taskId: s.ref(TASKS_TABLE),
+    userId: s.string(),
   }),
-  tasks: s.table({
+  participants: s.table({
+    name: s.string(),
+    boardId: s.ref(BOARDS_TABLE),
+    lastActive: s.timestamp(),
+    userId: s.string(),
+  }),
+  [TASKS_TABLE]: s.table({
     text: s.string(),
     estimate: s.int().optional(),
     status: s.enum("todo", "done"),
-    boardId: s.ref("boards"),
+    boardId: s.ref(BOARDS_TABLE),
   }),
-  boards: s.table({
+  [BOARDS_TABLE]: s.table({
     title: s.string(),
-    activeTaskId: s.ref("tasks").optional(),
+    activeTaskId: s.ref(TASKS_TABLE).optional(),
+    ownerId: s.string(),
+  }),
+  invites: s.table({
+    hash: s.string(),
+    validTo: s.timestamp(),
+    boardId: s.ref(BOARDS_TABLE),
   }),
 };
 

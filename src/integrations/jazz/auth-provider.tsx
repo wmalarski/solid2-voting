@@ -1,6 +1,7 @@
 import {
   createContext,
   createEffect,
+  createMemo,
   createSignal,
   useContext,
   type Component,
@@ -30,4 +31,18 @@ export const AuthProvider: Component<ParentProps> = (props) => {
 
 export const useAuthContext = () => {
   return useContext(AuthContext);
+};
+
+export const useSessionOrThrow = () => {
+  const context = useContext(AuthContext);
+
+  return createMemo(() => {
+    const resolved = context();
+
+    if (!resolved.session) {
+      throw new Error("Session is not defined");
+    }
+
+    return resolved.session;
+  });
 };

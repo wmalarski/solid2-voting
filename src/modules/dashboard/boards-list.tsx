@@ -12,6 +12,7 @@ import {
 } from "solid-js";
 import * as v from "valibot";
 import { useI18n } from "~/integrations/i18n";
+import { useSessionOrThrow } from "~/integrations/jazz/auth-provider";
 import { useJazzContext } from "~/integrations/jazz/provider";
 import { app, BoardInstance } from "~/integrations/jazz/schema";
 import { AlertDialog } from "~/ui/alert-dialog/alert-dialog";
@@ -39,6 +40,8 @@ import {
   boardTasksTextareaSchema,
   BoardTitleInput,
   boardTitleInputSchema,
+  BoardUsernameInput,
+  boardUsernameInputSchema,
 } from "./board-fields";
 import { useBoardIdContext } from "./contexts/board-id-context";
 
@@ -51,22 +54,15 @@ export const BoardsList: Component = () => {
     () => ({ db: jazz() }),
     ({ db }) => {
       return db.subscribeAll(app.boards, (delta) => {
-        console.log("[delta]", delta);
-
         setBoards((current) => {
           reconcile(delta.all, "id")(current);
-          // console.log("[reconciled]", reconciled);
-          // return current;
         });
-
-        // setBoards(reconcile(delta.all, "id"));
       });
     },
   );
 
   return (
     <Loading>
-      <pre>{JSON.stringify(boards, null, 2)}</pre>
       <CreateBoardDialog />
       <List>
         <For each={boards}>{(board) => <BoardsListItem board={board} />}</For>
@@ -104,6 +100,7 @@ const CreateBoardDialog: Component = () => {
   const { t } = useI18n();
 
   const jazz = useJazzContext();
+  const session = useSessionOrThrow();
   const [_boardId, { setBoard }] = useBoardIdContext();
 
   const formId = createUniqueId();
@@ -119,6 +116,7 @@ const CreateBoardDialog: Component = () => {
     const parsed = v.safeParse(
       v.object({
         title: boardTitleInputSchema,
+        username: boardUsernameInputSchema,
         tasks: boardTasksTextareaSchema,
       }),
       decode(formData),
@@ -129,10 +127,18 @@ const CreateBoardDialog: Component = () => {
       return;
     }
 
+    const userId = session().user_id;
+
     const result = jazz().transaction((tx) => {
-      const board = tx.insert(app.boards, { title: parsed.output.title });
+      const board = tx.insert(app.boards, { title: parsed.output.title, ownerId: userId });
       const boardId = board.id;
       parsed.output.tasks.map((text) => tx.insert(app.tasks, { boardId, status: "todo", text }));
+      tx.insert(app.participants, {
+        boardId,
+        lastActive: new Date(),
+        name: parsed.output.username,
+        userId,
+      });
       return board;
     });
 
@@ -156,6 +162,7 @@ const CreateBoardDialog: Component = () => {
             <Fieldset>
               <FormError message={issues()?.error} />
               <BoardTitleInput issues={issues()} />
+              <BoardUsernameInput issues={issues()} />
               <BoardTasksTextarea issues={issues()} />
             </Fieldset>
           </form>

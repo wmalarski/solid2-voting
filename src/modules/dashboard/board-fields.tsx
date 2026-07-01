@@ -60,3 +60,29 @@ export const BoardTasksTextarea: Component<BoardTasksTextareaProps> = (props) =>
     </>
   );
 };
+
+export const boardUsernameInputSchema = v.string();
+
+type BoardUsernameInputProps = {
+  issues?: FormIssues;
+  initialValue?: string;
+};
+
+export const BoardUsernameInput: Component<BoardUsernameInputProps> = (props) => {
+  const { t } = useI18n();
+
+  return (
+    <>
+      <FieldsetLabel for="username">{t("board.fields.username")}</FieldsetLabel>
+      <Input
+        id="username"
+        name="username"
+        required
+        width="full"
+        value={props.initialValue ?? ""}
+        {...getInvalidProps("username", props.issues)}
+      />
+      <FieldError id="username-error" message={props.issues?.errors?.username} />
+    </>
+  );
+};

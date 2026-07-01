@@ -21,6 +21,7 @@ const enDict = {
     },
     fields: {
       title: "Title",
+      username: "Username",
       tasks: "Tasks",
     },
   },
