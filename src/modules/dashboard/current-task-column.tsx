@@ -1,6 +1,7 @@
 import { Component, createEffect, createSignal, createUniqueId, For, Show } from "solid-js";
 import { useI18n } from "~/integrations/i18n";
 import { useAuthContext } from "~/integrations/jazz/auth-provider";
+import { DONE_TASK_STATUS, TODO_TASK_STATUS } from "~/integrations/jazz/constants";
 import { useJazzContext } from "~/integrations/jazz/provider";
 import { app, TaskInstance } from "~/integrations/jazz/schema";
 import { AlertDialog } from "~/ui/alert-dialog/alert-dialog";
@@ -78,7 +79,7 @@ const MoveToReadyDialog: Component<MoveToReadyDialogProps> = (props) => {
   const onSave = () => {
     jazz().transaction((tx) => {
       tx.update(app.boards, props.activeTask.boardId, { activeTaskId: null });
-      tx.update(app.tasks, props.activeTask.id, { status: "todo" });
+      tx.update(app.tasks, props.activeTask.id, { status: TODO_TASK_STATUS });
     });
   };
 
@@ -110,7 +111,7 @@ const ShowVotesButton: Component<ShowVotesButtonProps> = (props) => {
   const jazz = useJazzContext();
 
   const onShowClick = () => {
-    jazz().update(app.tasks, props.activeTask.id, { status: "done" });
+    jazz().update(app.tasks, props.activeTask.id, { status: DONE_TASK_STATUS });
   };
 
   return (

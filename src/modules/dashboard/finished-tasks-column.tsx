@@ -1,5 +1,6 @@
 import { Component, createEffect, createStore, For, reconcile } from "solid-js";
 import { useI18n } from "~/integrations/i18n";
+import { DONE_TASK_STATUS } from "~/integrations/jazz/constants";
 import { useJazzContext } from "~/integrations/jazz/provider";
 import { app, TaskInstance } from "~/integrations/jazz/schema";
 import { Button } from "~/ui/button/button";
@@ -19,7 +20,7 @@ export const FinishedTasksColumn: Component = () => {
     ({ board, db }) => {
       const idFilter = board.activeTaskId ? ({ id: { ne: board.activeTaskId } } as const) : {};
       return db.subscribeAll(
-        app.tasks.where({ status: "done", boardId: board.id, ...idFilter }),
+        app.tasks.where({ status: DONE_TASK_STATUS, boardId: board.id, ...idFilter }),
         (delta) => {
           setTasks((current) => {
             reconcile(delta.all, "id")(current);

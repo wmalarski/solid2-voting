@@ -11,6 +11,7 @@ import {
 } from "solid-js";
 import * as v from "valibot";
 import { useI18n } from "~/integrations/i18n";
+import { TODO_TASK_STATUS } from "~/integrations/jazz/constants";
 import { useJazzContext } from "~/integrations/jazz/provider";
 import { app, TaskInstance } from "~/integrations/jazz/schema";
 import { Button } from "~/ui/button/button";
@@ -46,7 +47,7 @@ export const ReadyTasksColumn: Component = () => {
     ({ board, db }) => {
       const idFilter = board.activeTaskId ? ({ id: { ne: board.activeTaskId } } as const) : {};
       return db.subscribeAll(
-        app.tasks.where({ status: "todo", boardId: board.id, ...idFilter }),
+        app.tasks.where({ status: TODO_TASK_STATUS, boardId: board.id, ...idFilter }),
         (delta) => {
           setTasks((current) => {
             reconcile(delta.all, "id")(current);
@@ -119,7 +120,7 @@ const InsertTasksDialog: Component = () => {
 
     jazz().transaction((tx) => {
       return parsed.output.tasks.map((text) =>
-        tx.insert(app.tasks, { boardId: boardId, status: "todo", text }),
+        tx.insert(app.tasks, { boardId: boardId, status: TODO_TASK_STATUS, text }),
       );
     });
 

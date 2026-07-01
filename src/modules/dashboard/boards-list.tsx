@@ -13,6 +13,7 @@ import {
 import * as v from "valibot";
 import { useI18n } from "~/integrations/i18n";
 import { useSessionOrThrow } from "~/integrations/jazz/auth-provider";
+import { TODO_TASK_STATUS } from "~/integrations/jazz/constants";
 import { useJazzContext } from "~/integrations/jazz/provider";
 import { app, BoardInstance } from "~/integrations/jazz/schema";
 import { AlertDialog } from "~/ui/alert-dialog/alert-dialog";
@@ -132,7 +133,13 @@ const CreateBoardDialog: Component = () => {
     const result = jazz().transaction((tx) => {
       const board = tx.insert(app.boards, { title: parsed.output.title, ownerId: userId });
       const boardId = board.id;
-      parsed.output.tasks.map((text) => tx.insert(app.tasks, { boardId, status: "todo", text }));
+      parsed.output.tasks.map((text) =>
+        tx.insert(app.tasks, {
+          boardId,
+          status: TODO_TASK_STATUS,
+          text,
+        }),
+      );
       tx.insert(app.participants, {
         boardId,
         lastActive: new Date(),
