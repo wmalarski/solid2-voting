@@ -1,5 +1,6 @@
 import { Component, createEffect, createSignal, createUniqueId, For, Show } from "solid-js";
 import { useI18n } from "~/integrations/i18n";
+import { useAuthContext } from "~/integrations/jazz/auth-provider";
 import { useJazzContext } from "~/integrations/jazz/provider";
 import { app, TaskInstance } from "~/integrations/jazz/schema";
 import { AlertDialog } from "~/ui/alert-dialog/alert-dialog";
@@ -49,8 +50,11 @@ export const CurrentTaskColumn: Component = () => {
 const fibonacciSequence = [1, 2, 3, 5, 8, 13, 20];
 
 const VotingForm: Component = () => {
+  const authContext = useAuthContext();
+
   return (
     <form>
+      <pre>{JSON.stringify(authContext(), null, 2)}</pre>
       <ToggleButtonGroup>
         <For each={fibonacciSequence}>
           {(value) => <ToggleButton name="vote" aria-label={String(value)} />}

@@ -77,9 +77,8 @@ const createJazzContext = () => {
 const JazzContext = createContext<ReturnType<typeof createJazzContext>>();
 
 export const JazzProvider: Component<ParentProps> = (props) => {
-  const contextManager = createJazzContext();
-
-  return <JazzContext value={contextManager}>{props.children}</JazzContext>;
+  const context = createJazzContext();
+  return <JazzContext value={context}>{props.children}</JazzContext>;
 };
 
 export const useJazzContext = () => {
