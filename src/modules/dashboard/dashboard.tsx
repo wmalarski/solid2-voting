@@ -70,14 +70,10 @@ const createParticipantsPush = () => {
     () => ({ db: jazz(), boardId: boardId(), session: session() }),
     ({ boardId, db, session }) => {
       const interval = setInterval(async () => {
-        console.log("[INTERVAL]");
-
         await db.transaction(async (tx) => {
           const participant = await tx.one(
             app.participants.where({ boardId, userId: session.user_id }),
           );
-
-          console.log("[INTERVAL]", participant);
 
           if (participant) {
             tx.update(app.participants, participant.id, { lastActive: new Date() });
