@@ -2,6 +2,7 @@ import { ComponentProps } from "@solidjs/web";
 import { decode } from "decode-formdata";
 import {
   createEffect,
+  createMemo,
   createSignal,
   createStore,
   createUniqueId,
@@ -49,17 +50,13 @@ import { useBoardIdContext } from "./contexts/board-id-context";
 export const BoardsList: Component = () => {
   const jazz = useJazzContext();
 
-  const [boards, setBoards] = createStore<BoardInstance[]>([]);
+  const query = createMemo(() => app.boards);
+
+  const [boards, setBoards] = createStore<BoardInstance[]>(() => jazz().all(query()), []);
 
   createEffect(
-    () => ({ db: jazz() }),
-    ({ db }) => {
-      return db.subscribeAll(app.boards, (delta) => {
-        setBoards((current) => {
-          reconcile(delta.all, "id")(current);
-        });
-      });
-    },
+    () => ({ db: jazz(), query: query() }),
+    ({ db, query }) => db.subscribeAll(query, (delta) => setBoards(reconcile(delta.all, "id"))),
   );
 
   return (

@@ -1,20 +1,12 @@
 import { ComponentProps } from "@solidjs/web";
 import { decode } from "decode-formdata";
-import {
-  Component,
-  createEffect,
-  createStore,
-  createUniqueId,
-  For,
-  reconcile,
-  Show,
-} from "solid-js";
+import { Component, createUniqueId, For, Show } from "solid-js";
 import * as v from "valibot";
 import { useI18n } from "~/integrations/i18n";
 import { useSessionOrThrow } from "~/integrations/jazz/auth-provider";
 import { DONE_TASK_STATUS, TODO_TASK_STATUS } from "~/integrations/jazz/constants";
 import { useJazzContext } from "~/integrations/jazz/provider";
-import { app, VoteInstance } from "~/integrations/jazz/schema";
+import { app } from "~/integrations/jazz/schema";
 import { AlertDialog } from "~/ui/alert-dialog/alert-dialog";
 import { Button } from "~/ui/button/button";
 import { DialogTrigger } from "~/ui/dialog/dialog";
@@ -22,6 +14,7 @@ import { ArrowLeftIcon } from "~/ui/icons/arrow-left-icon";
 import { ToggleButton, ToggleButtonGroup } from "~/ui/toggle-button/toggle-button";
 import { ActiveTaskProvider, useActiveTaskContext } from "./contexts/active-task-context";
 import { useBoardContext } from "./contexts/board-context";
+import { useVotesContext, VotesProvider } from "./contexts/votes-context";
 import { TaskActionMenu } from "./task-action-menu";
 
 export const ActiveTaskColumn: Component = () => {
@@ -31,11 +24,13 @@ export const ActiveTaskColumn: Component = () => {
     <div>
       <Show when={board().activeTaskId}>
         <ActiveTaskProvider>
-          <ActiveTaskTaskActionMenu />
-          <VotingForm />
-          <VotesList />
-          <MoveToReadyDialog />
-          <ShowVotesButton />
+          <VotesProvider>
+            <ActiveTaskTaskActionMenu />
+            <VotingForm />
+            <VotesList />
+            <MoveToReadyDialog />
+            <ShowVotesButton />
+          </VotesProvider>
         </ActiveTaskProvider>
       </Show>
     </div>
@@ -55,15 +50,15 @@ const VotingForm: Component = () => {
   const session = useSessionOrThrow();
   const activeTask = useActiveTaskContext();
 
+  const votes = useVotesContext();
+
   const onChange: ComponentProps<"form">["onChange"] = async (event) => {
     event.preventDefault();
 
     const formData = new FormData(event.currentTarget);
 
     const parsed = v.safeParse(
-      v.object({
-        vote: v.number(),
-      }),
+      v.object({ vote: v.number() }),
       decode(formData, { numbers: ["vote"] }),
     );
 
@@ -75,10 +70,10 @@ const VotingForm: Component = () => {
     const taskId = activeTask().id;
     const db = jazz();
 
-    const vote = await db.one(app.votes.where({ userId, taskId }));
+    const userVote = votes.find((vote) => vote.userId === userId);
 
-    if (vote) {
-      db.update(app.votes, vote.id, { vote: parsed.output.vote });
+    if (userVote) {
+      db.update(app.votes, userVote.id, { vote: parsed.output.vote });
       return;
     }
 
@@ -97,19 +92,7 @@ const VotingForm: Component = () => {
 };
 
 const VotesList: Component = () => {
-  const jazz = useJazzContext();
-  const activeTask = useActiveTaskContext();
-
-  const [votes, setVotes] = createStore<VoteInstance[]>([]);
-
-  createEffect(
-    () => ({ db: jazz(), activeTaskId: activeTask().id }),
-    ({ activeTaskId, db }) => {
-      return db.subscribeAll(app.votes.where({ taskId: activeTaskId }), (delta) => {
-        setVotes(reconcile(delta.all, "id"));
-      });
-    },
-  );
+  const votes = useVotesContext();
 
   return (
     <>

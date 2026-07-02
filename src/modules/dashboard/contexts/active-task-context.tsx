@@ -2,6 +2,7 @@ import {
   Component,
   createContext,
   createEffect,
+  createMemo,
   createSignal,
   ParentProps,
   useContext,
@@ -15,14 +16,18 @@ const createActiveTaskContext = () => {
 
   const board = useBoardContext();
 
-  const [activeTask, setActiveTask] = createSignal<TaskInstance>(async () => {
+  const query = createMemo(() => {
     const taskId = board().activeTaskId;
 
     if (!taskId) {
-      throw new Error("Task is not defined");
+      throw new Error("Active task is not defined");
     }
 
-    const result = await jazz().one(app.tasks.where({ id: taskId }));
+    return app.tasks.where({ id: taskId });
+  });
+
+  const [activeTask, setActiveTask] = createSignal<TaskInstance>(async () => {
+    const result = await jazz().one(query());
 
     if (!result) {
       throw new Error("Task is not defined");
@@ -32,19 +37,17 @@ const createActiveTaskContext = () => {
   });
 
   createEffect(
-    () => ({ board: board(), db: jazz() }),
-    ({ board, db }) => {
-      if (!board.activeTaskId) {
-        return;
-      }
-
-      return db.subscribeAll(app.tasks.where({ id: board.activeTaskId }), (delta) => {
+    () => ({ query: query(), db: jazz() }),
+    ({ query, db }) =>
+      db.subscribeAll(query, (delta) => {
         const task = delta.all.at(0);
-        if (task) {
-          setActiveTask(task);
+
+        if (!task) {
+          throw new Error("Task is not defined");
         }
-      });
-    },
+
+        setActiveTask(task);
+      }),
   );
 
   return activeTask;

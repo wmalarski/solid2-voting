@@ -2,6 +2,7 @@ import {
   Component,
   createContext,
   createEffect,
+  createMemo,
   createSignal,
   ParentProps,
   useContext,
@@ -15,9 +16,10 @@ const createBoardContext = () => {
 
   const boardId = useBoardIdOrThrow();
 
+  const query = createMemo(() => app.boards.where({ id: boardId() }));
+
   const [board, setBoard] = createSignal<BoardInstance>(async () => {
-    const result = await jazz().all(app.boards.where({ id: boardId() }));
-    const board = result.at(0);
+    const board = await jazz().one(query());
 
     if (!board) {
       throw new Error("Board is not defined");
@@ -27,15 +29,14 @@ const createBoardContext = () => {
   });
 
   createEffect(
-    () => ({ db: jazz(), boardId: boardId() }),
-    ({ db, boardId }) => {
-      return db.subscribeAll(app.boards.where({ id: boardId }), (delta) => {
+    () => ({ db: jazz(), query: query() }),
+    ({ db, query }) =>
+      db.subscribeAll(query, (delta) => {
         const board = delta.all.at(0);
         if (board) {
           setBoard(board);
         }
-      });
-    },
+      }),
   );
 
   return board;

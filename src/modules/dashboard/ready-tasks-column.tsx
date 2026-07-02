@@ -3,6 +3,7 @@ import { decode } from "decode-formdata";
 import {
   Component,
   createEffect,
+  createMemo,
   createSignal,
   createStore,
   createUniqueId,
@@ -40,21 +41,18 @@ export const ReadyTasksColumn: Component = () => {
   const jazz = useJazzContext();
   const board = useBoardContext();
 
-  const [tasks, setTasks] = createStore<TaskInstance[]>([]);
+  const query = createMemo(() => {
+    const resolvedBoard = board();
+    const activeTaskId = resolvedBoard.activeTaskId;
+    const idFilter = activeTaskId ? ({ id: { ne: activeTaskId } } as const) : {};
+    return app.tasks.where({ status: TODO_TASK_STATUS, boardId: resolvedBoard.id, ...idFilter });
+  });
+
+  const [tasks, setTasks] = createStore<TaskInstance[]>(() => jazz().all(query()), []);
 
   createEffect(
-    () => ({ db: jazz(), board: board() }),
-    ({ board, db }) => {
-      const idFilter = board.activeTaskId ? ({ id: { ne: board.activeTaskId } } as const) : {};
-      return db.subscribeAll(
-        app.tasks.where({ status: TODO_TASK_STATUS, boardId: board.id, ...idFilter }),
-        (delta) => {
-          setTasks((current) => {
-            reconcile(delta.all, "id")(current);
-          });
-        },
-      );
-    },
+    () => ({ db: jazz(), query: query() }),
+    ({ query, db }) => db.subscribeAll(query, (delta) => setTasks(reconcile(delta.all, "id"))),
   );
 
   return (
