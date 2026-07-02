@@ -1,20 +1,11 @@
 import { ComponentProps } from "@solidjs/web";
 import { decode } from "decode-formdata";
-import {
-  createEffect,
-  createMemo,
-  createSignal,
-  createStore,
-  createUniqueId,
-  For,
-  Loading,
-  reconcile,
-  type Component,
-} from "solid-js";
+import { createSignal, createUniqueId, For, Loading, type Component } from "solid-js";
 import * as v from "valibot";
 import { useI18n } from "~/integrations/i18n";
 import { useSessionOrThrow } from "~/integrations/jazz/auth-provider";
 import { TODO_TASK_STATUS } from "~/integrations/jazz/constants";
+import { createSubscribeAllStore } from "~/integrations/jazz/create-subscribe-all-store";
 import { useJazzContext } from "~/integrations/jazz/provider";
 import { app, BoardInstance } from "~/integrations/jazz/schema";
 import { AlertDialog } from "~/ui/alert-dialog/alert-dialog";
@@ -48,16 +39,7 @@ import {
 import { useBoardIdContext } from "./contexts/board-id-context";
 
 export const BoardsList: Component = () => {
-  const jazz = useJazzContext();
-
-  const query = createMemo(() => app.boards);
-
-  const [boards, setBoards] = createStore<BoardInstance[]>(() => jazz().all(query()), []);
-
-  createEffect(
-    () => ({ db: jazz(), query: query() }),
-    ({ db, query }) => db.subscribeAll(query, (delta) => setBoards(reconcile(delta.all, "id"))),
-  );
+  const boards = createSubscribeAllStore(() => app.boards);
 
   return (
     <Loading>

@@ -1,23 +1,13 @@
-import { Component, createEffect, createMemo, createStore, For, reconcile } from "solid-js";
-import { useJazzContext } from "~/integrations/jazz/provider";
-import { app, ParticipantsInstance } from "~/integrations/jazz/schema";
+import { Component, For } from "solid-js";
+import { createSubscribeAllStore } from "~/integrations/jazz/create-subscribe-all-store";
+import { app } from "~/integrations/jazz/schema";
 import { useBoardContext } from "./contexts/board-context";
 
 export const ParticipantsPresenceBar: Component = () => {
-  const jazz = useJazzContext();
   const board = useBoardContext();
 
-  const query = createMemo(() => app.participants.where({ boardId: board().id }));
-
-  const [participants, setParticipants] = createStore<ParticipantsInstance[]>(
-    () => jazz().all(query()),
-    [],
-  );
-
-  createEffect(
-    () => ({ db: jazz(), query: query() }),
-    ({ query, db }) =>
-      db.subscribeAll(query, (delta) => setParticipants(reconcile(delta.all, "id"))),
+  const participants = createSubscribeAllStore(() =>
+    app.participants.where({ boardId: board().id }),
   );
 
   return (

@@ -1,18 +1,10 @@
 import { ComponentProps } from "@solidjs/web";
 import { decode } from "decode-formdata";
-import {
-  Component,
-  createEffect,
-  createMemo,
-  createSignal,
-  createStore,
-  createUniqueId,
-  For,
-  reconcile,
-} from "solid-js";
+import { Component, createSignal, createUniqueId, For } from "solid-js";
 import * as v from "valibot";
 import { useI18n } from "~/integrations/i18n";
 import { TODO_TASK_STATUS } from "~/integrations/jazz/constants";
+import { createSubscribeAllStore } from "~/integrations/jazz/create-subscribe-all-store";
 import { useJazzContext } from "~/integrations/jazz/provider";
 import { app, TaskInstance } from "~/integrations/jazz/schema";
 import { Button } from "~/ui/button/button";
@@ -38,22 +30,14 @@ import { useBoardContext } from "./contexts/board-context";
 import { TaskActionMenu } from "./task-action-menu";
 
 export const ReadyTasksColumn: Component = () => {
-  const jazz = useJazzContext();
   const board = useBoardContext();
 
-  const query = createMemo(() => {
+  const tasks = createSubscribeAllStore(() => {
     const resolvedBoard = board();
     const activeTaskId = resolvedBoard.activeTaskId;
     const idFilter = activeTaskId ? ({ id: { ne: activeTaskId } } as const) : {};
     return app.tasks.where({ status: TODO_TASK_STATUS, boardId: resolvedBoard.id, ...idFilter });
   });
-
-  const [tasks, setTasks] = createStore<TaskInstance[]>(() => jazz().all(query()), []);
-
-  createEffect(
-    () => ({ db: jazz(), query: query() }),
-    ({ query, db }) => db.subscribeAll(query, (delta) => setTasks(reconcile(delta.all, "id"))),
-  );
 
   return (
     <div>
