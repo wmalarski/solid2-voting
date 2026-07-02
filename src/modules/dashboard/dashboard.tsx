@@ -5,6 +5,7 @@ import { ActiveTaskColumn } from "./active-task-column";
 import { BoardsList } from "./boards-list";
 import { BoardProvider } from "./contexts/board-context";
 import { BoardIdProvider, useBoardIdContext } from "./contexts/board-id-context";
+import { ParticipantsProvider } from "./contexts/participants-context";
 import { FinishedTasksColumn } from "./finished-tasks-column";
 import { ParticipantsPresenceBar } from "./participants-presence-bar";
 import { ReadyTasksColumn } from "./ready-tasks-column";
@@ -24,7 +25,9 @@ const Router: Component = () => {
     <Show when={boardId()} fallback={<BoardsList />}>
       <Loading fallback="Router">
         <BoardProvider>
-          <TasksGrid />
+          <ParticipantsProvider>
+            <TasksGrid />
+          </ParticipantsProvider>
         </BoardProvider>
       </Loading>
     </Show>

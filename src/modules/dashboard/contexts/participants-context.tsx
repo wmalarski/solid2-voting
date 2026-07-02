@@ -26,7 +26,7 @@ const createParticipantsContext = () => {
 
 const ParticipantsContext = createContext<ReturnType<typeof createParticipantsContext>>();
 
-export const VotesProvider: Component<ParentProps> = (props) => {
+export const ParticipantsProvider: Component<ParentProps> = (props) => {
   const value = createParticipantsContext();
 
   return (
