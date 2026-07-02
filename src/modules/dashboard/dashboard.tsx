@@ -5,10 +5,10 @@ import { PARTICIPANT_PUSH_INTERVAL_MS } from "~/integrations/jazz/constants";
 import { useJazzContext } from "~/integrations/jazz/provider";
 import { app } from "~/integrations/jazz/schema";
 import { Button } from "~/ui/button/button";
+import { ActiveTaskColumn } from "./active-task-column";
 import { BoardsList } from "./boards-list";
 import { BoardProvider } from "./contexts/board-context";
 import { BoardIdProvider, useBoardIdContext, useBoardIdOrThrow } from "./contexts/board-id-context";
-import { CurrentTaskColumn } from "./current-task-column";
 import { FinishedTasksColumn } from "./finished-tasks-column";
 import { ParticipantsPresenceBar } from "./participants-presence-bar";
 import { ReadyTasksColumn } from "./ready-tasks-column";
@@ -54,7 +54,7 @@ const TasksGrid: Component = () => {
       <ParticipantsPresenceBar />
       <div class="grid grid-cols-3">
         <ReadyTasksColumn />
-        <CurrentTaskColumn />
+        <ActiveTaskColumn />
         <FinishedTasksColumn />
       </div>
     </div>

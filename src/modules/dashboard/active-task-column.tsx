@@ -3,7 +3,6 @@ import { decode } from "decode-formdata";
 import {
   Component,
   createEffect,
-  createSignal,
   createStore,
   createUniqueId,
   For,
@@ -15,61 +14,46 @@ import { useI18n } from "~/integrations/i18n";
 import { useSessionOrThrow } from "~/integrations/jazz/auth-provider";
 import { DONE_TASK_STATUS, TODO_TASK_STATUS } from "~/integrations/jazz/constants";
 import { useJazzContext } from "~/integrations/jazz/provider";
-import { app, TaskInstance, VoteInstance } from "~/integrations/jazz/schema";
+import { app, VoteInstance } from "~/integrations/jazz/schema";
 import { AlertDialog } from "~/ui/alert-dialog/alert-dialog";
 import { Button } from "~/ui/button/button";
 import { DialogTrigger } from "~/ui/dialog/dialog";
 import { ArrowLeftIcon } from "~/ui/icons/arrow-left-icon";
 import { ToggleButton, ToggleButtonGroup } from "~/ui/toggle-button/toggle-button";
+import { ActiveTaskProvider, useActiveTaskContext } from "./contexts/active-task-context";
 import { useBoardContext } from "./contexts/board-context";
 import { TaskActionMenu } from "./task-action-menu";
 
-export const CurrentTaskColumn: Component = () => {
-  const jazz = useJazzContext();
+export const ActiveTaskColumn: Component = () => {
   const board = useBoardContext();
-
-  const [activeTask, setActiveTask] = createSignal<TaskInstance>();
-
-  createEffect(
-    () => ({ board: board(), db: jazz() }),
-    ({ board, db }) => {
-      if (!board.activeTaskId) {
-        return;
-      }
-
-      return db.subscribeAll(app.tasks.where({ id: board.activeTaskId }), (delta) => {
-        setActiveTask(delta.all.at(0) ?? undefined);
-      });
-    },
-  );
 
   return (
     <div>
-      <pre>{JSON.stringify(activeTask(), null, 2)}</pre>
-      <Show when={activeTask()}>
-        {(activeTask) => (
-          <>
-            <TaskActionMenu task={activeTask()} />
-            <VotingForm activeTask={activeTask()} />
-            <VotesList activeTask={activeTask()} />
-            <MoveToReadyDialog activeTask={activeTask()} />
-            <ShowVotesButton activeTask={activeTask()} />
-          </>
-        )}
+      <Show when={board().activeTaskId}>
+        <ActiveTaskProvider>
+          <ActiveTaskTaskActionMenu />
+          <VotingForm />
+          <VotesList />
+          <MoveToReadyDialog />
+          <ShowVotesButton />
+        </ActiveTaskProvider>
       </Show>
     </div>
   );
 };
 
-const fibonacciSequence = [0, 1, 2, 3, 5, 8, 13, 20];
+const ActiveTaskTaskActionMenu: Component = () => {
+  const activeTask = useActiveTaskContext();
 
-type VotingFormProps = {
-  activeTask: TaskInstance;
+  return <TaskActionMenu task={activeTask()} />;
 };
 
-const VotingForm: Component<VotingFormProps> = (props) => {
+const fibonacciSequence = [0, 1, 2, 3, 5, 8, 13, 20];
+
+const VotingForm: Component = () => {
   const jazz = useJazzContext();
   const session = useSessionOrThrow();
+  const activeTask = useActiveTaskContext();
 
   const onChange: ComponentProps<"form">["onChange"] = async (event) => {
     event.preventDefault();
@@ -88,7 +72,7 @@ const VotingForm: Component<VotingFormProps> = (props) => {
     }
 
     const userId = session().user_id;
-    const taskId = props.activeTask.id;
+    const taskId = activeTask().id;
     const db = jazz();
 
     const vote = await db.one(app.votes.where({ userId, taskId }));
@@ -112,17 +96,14 @@ const VotingForm: Component<VotingFormProps> = (props) => {
   );
 };
 
-type VotesListProps = {
-  activeTask: TaskInstance;
-};
-
-const VotesList: Component<VotesListProps> = (props) => {
+const VotesList: Component = () => {
   const jazz = useJazzContext();
+  const activeTask = useActiveTaskContext();
 
   const [votes, setVotes] = createStore<VoteInstance[]>([]);
 
   createEffect(
-    () => ({ db: jazz(), activeTaskId: props.activeTask.id }),
+    () => ({ db: jazz(), activeTaskId: activeTask().id }),
     ({ activeTaskId, db }) => {
       return db.subscribeAll(app.votes.where({ taskId: activeTaskId }), (delta) => {
         setVotes(reconcile(delta.all, "id"));
@@ -137,21 +118,19 @@ const VotesList: Component<VotesListProps> = (props) => {
   );
 };
 
-type MoveToReadyDialogProps = {
-  activeTask: TaskInstance;
-};
-
-const MoveToReadyDialog: Component<MoveToReadyDialogProps> = (props) => {
+const MoveToReadyDialog: Component = () => {
   const { t } = useI18n();
 
   const jazz = useJazzContext();
+  const activeTask = useActiveTaskContext();
 
   const dialogId = createUniqueId();
 
   const onSave = () => {
+    const resolvedActiveTask = activeTask();
     jazz().transaction((tx) => {
-      tx.update(app.boards, props.activeTask.boardId, { activeTaskId: null });
-      tx.update(app.tasks, props.activeTask.id, { status: TODO_TASK_STATUS });
+      tx.update(app.boards, resolvedActiveTask.boardId, { activeTaskId: null });
+      tx.update(app.tasks, resolvedActiveTask.id, { status: TODO_TASK_STATUS });
     });
   };
 
@@ -173,17 +152,15 @@ const MoveToReadyDialog: Component<MoveToReadyDialogProps> = (props) => {
   );
 };
 
-type ShowVotesButtonProps = {
-  activeTask: TaskInstance;
-};
-
-const ShowVotesButton: Component<ShowVotesButtonProps> = (props) => {
+const ShowVotesButton: Component = () => {
   const { t } = useI18n();
 
   const jazz = useJazzContext();
+  const activeTask = useActiveTaskContext();
 
   const onShowClick = () => {
-    jazz().update(app.tasks, props.activeTask.id, { status: DONE_TASK_STATUS });
+    const resolvedActiveTask = activeTask();
+    jazz().update(app.tasks, resolvedActiveTask.id, { status: DONE_TASK_STATUS });
   };
 
   return (
