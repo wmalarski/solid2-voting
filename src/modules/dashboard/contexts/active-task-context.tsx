@@ -13,7 +13,7 @@ const createActiveTaskContext = () => {
       throw new Error("Active task is not defined");
     }
 
-    return app.tasks.where({ id: taskId });
+    return app.tasks.where({ id: taskId }).include({ votesViaTask: true });
   });
 
   const activeTask = createSubscribeRequiredOneSignal(query);

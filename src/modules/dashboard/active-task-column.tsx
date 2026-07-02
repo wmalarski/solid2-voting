@@ -3,7 +3,6 @@ import { decode } from "decode-formdata";
 import { Component, createMemo, createProjection, createUniqueId, For, Show } from "solid-js";
 import * as v from "valibot";
 import { useI18n } from "~/integrations/i18n";
-import { useSessionOrThrow } from "~/integrations/jazz/auth-provider";
 import { DONE_TASK_STATUS, TODO_TASK_STATUS } from "~/integrations/jazz/constants";
 import { useJazzContext } from "~/integrations/jazz/provider";
 import { app, ParticipantInstance, VoteInstance } from "~/integrations/jazz/schema";
@@ -16,8 +15,7 @@ import { List, ListRow } from "~/ui/list/list";
 import { ToggleButton, ToggleButtonGroup } from "~/ui/toggle-button/toggle-button";
 import { ActiveTaskProvider, useActiveTaskContext } from "./contexts/active-task-context";
 import { useBoardContext } from "./contexts/board-context";
-import { useParticipantsContext } from "./contexts/participants-context";
-import { useVotesContext, VotesProvider } from "./contexts/votes-context";
+import { useCurrentParticipant, useParticipantsContext } from "./contexts/participants-context";
 import { TaskActionMenu } from "./task-action-menu";
 
 export const ActiveTaskColumn: Component = () => {
@@ -27,13 +25,11 @@ export const ActiveTaskColumn: Component = () => {
     <div>
       <Show when={board().activeTaskId}>
         <ActiveTaskProvider>
-          <VotesProvider>
-            <ActiveTaskTaskActionMenu />
-            <VotingForm />
-            <ParticipantsList />
-            <MoveToReadyDialog />
-            <ShowVotesButton />
-          </VotesProvider>
+          <ActiveTaskTaskActionMenu />
+          <VotingForm />
+          <ParticipantsList />
+          <MoveToReadyDialog />
+          <ShowVotesButton />
         </ActiveTaskProvider>
       </Show>
     </div>
@@ -50,14 +46,13 @@ const fibonacciSequence = [0, 1, 2, 3, 5, 8, 13, 20];
 
 const VotingForm: Component = () => {
   const jazz = useJazzContext();
-  const session = useSessionOrThrow();
   const activeTask = useActiveTaskContext();
-
-  const votes = useVotesContext();
+  const participant = useCurrentParticipant();
 
   const userVote = createMemo(() => {
-    const userId = session().user_id;
-    return votes.find((vote) => vote.userId === userId);
+    const votes = activeTask().votesViaTask;
+    const participantId = participant().id;
+    return votes.find((vote) => vote.participantId === participantId);
   });
 
   const onChange: ComponentProps<"form">["onChange"] = async (event) => {
@@ -74,8 +69,6 @@ const VotingForm: Component = () => {
       return;
     }
 
-    const userId = session().user_id;
-    const taskId = activeTask().id;
     const db = jazz();
 
     const vote = userVote();
@@ -85,7 +78,9 @@ const VotingForm: Component = () => {
       return;
     }
 
-    db.insert(app.votes, { taskId, userId, vote: parsed.output.vote });
+    const participantId = participant().id;
+    const taskId = activeTask().id;
+    db.insert(app.votes, { taskId, participantId, vote: parsed.output.vote });
   };
 
   return (
@@ -107,12 +102,12 @@ const VotingForm: Component = () => {
 };
 
 const ParticipantsList: Component = () => {
-  const votes = useVotesContext();
   const participants = useParticipantsContext();
+  const activeTask = useActiveTaskContext();
 
   const votesMap = createProjection<Record<string, VoteInstance>>((draft) => {
-    votes.forEach((vote) => {
-      draft[vote.userId] = vote;
+    activeTask().votesViaTask.forEach((vote) => {
+      draft[vote.participantId] = vote;
     });
   }, {});
 
@@ -133,11 +128,10 @@ type ParticipantsListItemProps = {
 const ParticipantsListItem: Component<ParticipantsListItemProps> = (props) => {
   const activeTask = useActiveTaskContext();
 
-  const vote = createMemo(() => props.votesMap[props.participant.userId]);
+  const vote = createMemo(() => props.votesMap[props.participant.id]);
 
   return (
     <ListRow>
-      <pre>{JSON.stringify({ participant: props.participant, vote }, null, 2)}</pre>
       <Show
         when={activeTask().status === TODO_TASK_STATUS}
         fallback={<pre>{JSON.stringify(vote().vote)}</pre>}

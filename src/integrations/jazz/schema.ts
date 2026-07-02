@@ -3,14 +3,15 @@ import { DONE_TASK_STATUS, TODO_TASK_STATUS } from "./constants";
 
 const BOARDS_TABLE = "boards";
 const TASKS_TABLE = "tasks";
+const PARTICIPANTS_TABLE = "participants";
 
 const schema = {
   votes: s.table({
     vote: s.int(),
+    participantId: s.ref(PARTICIPANTS_TABLE),
     taskId: s.ref(TASKS_TABLE),
-    userId: s.string(),
   }),
-  participants: s.table({
+  [PARTICIPANTS_TABLE]: s.table({
     name: s.string(),
     boardId: s.ref(BOARDS_TABLE),
     lastActive: s.timestamp(),
