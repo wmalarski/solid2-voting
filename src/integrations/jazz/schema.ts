@@ -39,6 +39,6 @@ export const app: s.App<AppSchema> = s.defineApp(schema);
 
 export type BoardInstance = s.RowOf<typeof app.boards>;
 export type TaskInstance = s.RowOf<typeof app.tasks>;
-export type ParticipantsInstance = s.RowOf<typeof app.participants>;
+export type ParticipantInstance = s.RowOf<typeof app.participants>;
 export type InvitesInstance = s.RowOf<typeof app.invites>;
 export type VoteInstance = s.RowOf<typeof app.votes>;

@@ -1,14 +1,10 @@
-import { createEffect, Loading, Show, type Component } from "solid-js";
+import { Loading, Show, type Component } from "solid-js";
 import { useI18n } from "~/integrations/i18n";
-import { useSessionOrThrow } from "~/integrations/jazz/auth-provider";
-import { PARTICIPANT_PUSH_INTERVAL_MS } from "~/integrations/jazz/constants";
-import { useJazzContext } from "~/integrations/jazz/provider";
-import { app } from "~/integrations/jazz/schema";
 import { Button } from "~/ui/button/button";
 import { ActiveTaskColumn } from "./active-task-column";
 import { BoardsList } from "./boards-list";
 import { BoardProvider } from "./contexts/board-context";
-import { BoardIdProvider, useBoardIdContext, useBoardIdOrThrow } from "./contexts/board-id-context";
+import { BoardIdProvider, useBoardIdContext } from "./contexts/board-id-context";
 import { FinishedTasksColumn } from "./finished-tasks-column";
 import { ParticipantsPresenceBar } from "./participants-presence-bar";
 import { ReadyTasksColumn } from "./ready-tasks-column";
@@ -38,8 +34,6 @@ const Router: Component = () => {
 const TasksGrid: Component = () => {
   const { t } = useI18n();
 
-  createParticipantsPush();
-
   const [_boardId, { setBoard }] = useBoardIdContext();
 
   const onBackClick = () => {
@@ -58,30 +52,5 @@ const TasksGrid: Component = () => {
         <FinishedTasksColumn />
       </div>
     </div>
-  );
-};
-
-const createParticipantsPush = () => {
-  const jazz = useJazzContext();
-  const session = useSessionOrThrow();
-  const boardId = useBoardIdOrThrow();
-
-  createEffect(
-    () => ({ db: jazz(), boardId: boardId(), session: session() }),
-    ({ boardId, db, session }) => {
-      const interval = setInterval(async () => {
-        await db.transaction(async (tx) => {
-          const participant = await tx.one(
-            app.participants.where({ boardId, userId: session.user_id }),
-          );
-
-          if (participant) {
-            tx.update(app.participants, participant.id, { lastActive: new Date() });
-          }
-        });
-      }, PARTICIPANT_PUSH_INTERVAL_MS);
-
-      return () => clearInterval(interval);
-    },
   );
 };
