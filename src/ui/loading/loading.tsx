@@ -6,7 +6,7 @@ const buttonOmit = ["size"] as const;
 
 export type LoadingProps = ComponentVariantProps<"span", typeof loadingRecipe>;
 
-export const Loading: Component<LoadingProps> = (props) => {
+export const LoadingSpinner: Component<LoadingProps> = (props) => {
   const withoutVariants = omit(props, ...buttonOmit);
 
   return (

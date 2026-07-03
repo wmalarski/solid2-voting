@@ -34,7 +34,8 @@ import { ArrowRightIcon } from "~/ui/icons/arrow-right-icon";
 import { CheckCircleIcon } from "~/ui/icons/check-circle-icon";
 import { RotateCwIcon } from "~/ui/icons/rotate-cw-icon";
 import { Input } from "~/ui/input/input";
-import { List, ListRow } from "~/ui/list/list";
+import { List, ListColumn, ListRow } from "~/ui/list/list";
+import { LoadingSpinner } from "~/ui/loading/loading";
 import { ToggleButton, ToggleButtonGroup } from "~/ui/toggle-button/toggle-button";
 import { FormIssues, getInvalidProps, parseFormValidationError } from "~/ui/utils/forms";
 import { ActiveTaskProvider, useActiveTaskContext } from "./contexts/active-task-context";
@@ -154,15 +155,29 @@ type ParticipantsListItemProps = {
 const ParticipantsListItem: Component<ParticipantsListItemProps> = (props) => {
   const activeTask = useActiveTaskContext();
 
-  const vote = createMemo(() => props.votesMap[props.participant.id]);
+  const vote = createMemo<VoteInstance | undefined>(() => props.votesMap[props.participant.id]);
 
   return (
     <ListRow>
+      <ListColumn grow class="font-semibold">
+        {props.participant.name}
+      </ListColumn>
       <Show
-        when={activeTask().status === TODO_TASK_STATUS}
-        fallback={<pre>{JSON.stringify(vote().vote)}</pre>}
+        when={vote()}
+        fallback={
+          <div>
+            Not voted <LoadingSpinner />
+          </div>
+        }
       >
-        <CheckCircleIcon />
+        {(vote) => (
+          <Show
+            when={activeTask().status === TODO_TASK_STATUS}
+            fallback={<pre>{JSON.stringify(vote().vote)}</pre>}
+          >
+            <CheckCircleIcon />
+          </Show>
+        )}
       </Show>
     </ListRow>
   );
@@ -178,10 +193,10 @@ const MoveToReadyDialog: Component = () => {
 
   const onSave = () => {
     const resolvedActiveTask = activeTask();
-    jazz().transaction((tx) => {
-      tx.update(app.boards, resolvedActiveTask.boardId, { activeTaskId: null });
-      tx.update(app.tasks, resolvedActiveTask.id, { status: TODO_TASK_STATUS });
-    });
+
+    const db = jazz();
+    db.update(app.tasks, resolvedActiveTask.id, { status: TODO_TASK_STATUS });
+    db.update(app.boards, resolvedActiveTask.boardId, { activeTaskId: null });
   };
 
   return (
@@ -243,10 +258,9 @@ const ResetDialog: Component = () => {
     const activeTaskId = resolvedActiveTask.id;
     const voteIds = resolvedActiveTask.votesViaTask.map((vote) => vote.id);
 
-    jazz().transaction((tx) => {
-      tx.update(app.tasks, activeTaskId, { estimate: null, status: TODO_TASK_STATUS });
-      voteIds.forEach((voteId) => tx.delete(app.votes, voteId));
-    });
+    const db = jazz();
+    voteIds.forEach((voteId) => db.delete(app.votes, voteId));
+    db.update(app.tasks, activeTaskId, { estimate: null, status: TODO_TASK_STATUS });
   };
 
   return (
@@ -304,15 +318,8 @@ const MoveToFinishedDialog: Component = () => {
 
     const db = jazz();
 
-    try {
-      const transaction = db.transaction((tx) => {
-        tx.update(app.boards, boardId, { activeTaskId: null });
-        tx.update(app.tasks, activeTaskId, parsed.output);
-      });
-      console.log("[transaction]", transaction);
-    } catch (error) {
-      console.log("ERROR", error);
-    }
+    db.update(app.boards, boardId, { activeTaskId: null });
+    db.update(app.tasks, activeTaskId, parsed.output);
   };
 
   return (
