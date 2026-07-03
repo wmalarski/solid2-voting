@@ -1,4 +1,4 @@
-import { Component, createContext, createMemo, ParentProps, useContext } from "solid-js";
+import { Component, createContext, createMemo, ParentProps, untrack, useContext } from "solid-js";
 import { createSubscribeRequiredOneSignal } from "~/integrations/jazz/create-subscribe-one-signal";
 import { app } from "~/integrations/jazz/schema";
 import { useBoardContext } from "./board-context";
@@ -7,7 +7,7 @@ const createActiveTaskContext = () => {
   const board = useBoardContext();
 
   const query = createMemo(() => {
-    const taskId = board().activeTaskId;
+    const taskId = untrack(() => board().activeTaskId);
 
     if (!taskId) {
       throw new Error("Active task is not defined");
