@@ -30,9 +30,13 @@ const enDict = {
       delete: "Delete task",
       deleteDescription: "Delete selected task from the board",
       moveToReady: "Move to Ready",
+      moveToDone: "Move to Done",
+      moveToDoneDescription: "Move currentl task to Done",
+      resetVotes: "Reset votes",
     },
     fields: {
       text: "Text",
+      estimate: "Estimate",
     },
     voting: {
       vote: "Vote",

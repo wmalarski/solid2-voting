@@ -109,7 +109,7 @@ const UpdateTaskDialog: Component<UpdateTaskDialogProps> = (props) => {
     const formData = new FormData(event.currentTarget);
 
     const parsed = v.safeParse(
-      transformFormData(v.object({ text: tasKTextInputSchema })),
+      transformFormData(v.object({ text: taskTextInputSchema })),
       formData,
     );
 
@@ -146,7 +146,7 @@ const UpdateTaskDialog: Component<UpdateTaskDialogProps> = (props) => {
   );
 };
 
-const tasKTextInputSchema = v.string();
+const taskTextInputSchema = v.string();
 
 type TaskTextInputProps = {
   issues?: FormIssues;

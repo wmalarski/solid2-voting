@@ -1,6 +1,14 @@
 import { ComponentProps } from "@solidjs/web";
 import { decode } from "decode-formdata";
-import { Component, createMemo, createProjection, createUniqueId, For, Show } from "solid-js";
+import {
+  Component,
+  createMemo,
+  createProjection,
+  createSignal,
+  createUniqueId,
+  For,
+  Show,
+} from "solid-js";
 import * as v from "valibot";
 import { useI18n } from "~/integrations/i18n";
 import { DONE_TASK_STATUS, TODO_TASK_STATUS } from "~/integrations/jazz/constants";
@@ -8,11 +16,27 @@ import { useJazzContext } from "~/integrations/jazz/provider";
 import { app, ParticipantInstance, VoteInstance } from "~/integrations/jazz/schema";
 import { AlertDialog } from "~/ui/alert-dialog/alert-dialog";
 import { Button } from "~/ui/button/button";
-import { DialogTrigger } from "~/ui/dialog/dialog";
+import {
+  Dialog,
+  DialogActions,
+  DialogBackdrop,
+  DialogBox,
+  DialogClose,
+  DialogDescription,
+  DialogTitle,
+  DialogTrigger,
+} from "~/ui/dialog/dialog";
+import { FieldError } from "~/ui/field-error/field-error";
+import { Fieldset, FieldsetLabel } from "~/ui/fieldset/fieldset";
+import { FormError } from "~/ui/form-error/form-error";
 import { ArrowLeftIcon } from "~/ui/icons/arrow-left-icon";
+import { ArrowRightIcon } from "~/ui/icons/arrow-right-icon";
 import { CheckCircleIcon } from "~/ui/icons/check-circle-icon";
+import { RotateCwIcon } from "~/ui/icons/rotate-cw-icon";
+import { Input } from "~/ui/input/input";
 import { List, ListRow } from "~/ui/list/list";
 import { ToggleButton, ToggleButtonGroup } from "~/ui/toggle-button/toggle-button";
+import { FormIssues, getInvalidProps, parseFormValidationError } from "~/ui/utils/forms";
 import { ActiveTaskProvider, useActiveTaskContext } from "./contexts/active-task-context";
 import { useBoardContext } from "./contexts/board-context";
 import { useCurrentParticipant, useParticipantsContext } from "./contexts/participants-context";
@@ -28,8 +52,11 @@ export const ActiveTaskColumn: Component = () => {
           <ActiveTaskTaskActionMenu />
           <VotingForm />
           <ParticipantsList />
-          <MoveToReadyDialog />
-          <ShowVotesButton />
+          <div class="flex gap-2">
+            <MoveToReadyDialog />
+            <ShowOrResetButton />
+            <MoveToFinishedDialog />
+          </div>
         </ActiveTaskProvider>
       </Show>
     </div>
@@ -70,7 +97,6 @@ const VotingForm: Component = () => {
     }
 
     const db = jazz();
-
     const vote = userVote();
 
     if (vote) {
@@ -176,6 +202,16 @@ const MoveToReadyDialog: Component = () => {
   );
 };
 
+const ShowOrResetButton: Component = () => {
+  const activeTask = useActiveTaskContext();
+
+  return (
+    <Show when={activeTask().status === DONE_TASK_STATUS} fallback={<ShowVotesButton />}>
+      <ResetDialog />
+    </Show>
+  );
+};
+
 const ShowVotesButton: Component = () => {
   const { t } = useI18n();
 
@@ -191,5 +227,151 @@ const ShowVotesButton: Component = () => {
     <Button type="button" onClick={onShowClick}>
       {t("tasks.voting.show")}
     </Button>
+  );
+};
+
+const ResetDialog: Component = () => {
+  const { t } = useI18n();
+
+  const jazz = useJazzContext();
+  const activeTask = useActiveTaskContext();
+
+  const dialogId = createUniqueId();
+
+  const onSave = () => {
+    const resolvedActiveTask = activeTask();
+    const activeTaskId = resolvedActiveTask.id;
+    const voteIds = resolvedActiveTask.votesViaTask.map((vote) => vote.id);
+
+    jazz().transaction((tx) => {
+      tx.update(app.tasks, activeTaskId, { estimate: null, status: TODO_TASK_STATUS });
+      voteIds.forEach((voteId) => tx.delete(app.votes, voteId));
+    });
+  };
+
+  return (
+    <>
+      <DialogTrigger
+        disabled={activeTask().status !== DONE_TASK_STATUS}
+        color="warning"
+        for={dialogId}
+      >
+        {t("tasks.forms.resetVotes")}
+        <RotateCwIcon class="size-4" />
+      </DialogTrigger>
+      <AlertDialog
+        description={t("common.confirm")}
+        dialogId={dialogId}
+        onSave={onSave}
+        title={t("tasks.forms.resetVotes")}
+        submitColor="warning"
+        submitLabel={t("common.save")}
+      />
+    </>
+  );
+};
+
+const MoveToFinishedDialog: Component = () => {
+  const { t } = useI18n();
+
+  const jazz = useJazzContext();
+  const board = useBoardContext();
+  const activeTask = useActiveTaskContext();
+
+  const formId = createUniqueId();
+  const dialogId = createUniqueId();
+
+  const [issues, setIssues] = createSignal<FormIssues>();
+
+  const onSubmit: ComponentProps<"form">["onSubmit"] = async (event) => {
+    event.preventDefault();
+
+    const formData = new FormData(event.currentTarget);
+
+    const parsed = v.safeParse(
+      v.object({ estimate: taskEstimateInputSchema }),
+      decode(formData, { numbers: ["estimate"] }),
+    );
+
+    if (!parsed.success) {
+      setIssues(parseFormValidationError(parsed.issues));
+      return;
+    }
+
+    const boardId = board().id;
+    const resolvedActiveTask = activeTask();
+    const activeTaskId = resolvedActiveTask.id;
+
+    const db = jazz();
+
+    try {
+      const transaction = db.transaction((tx) => {
+        tx.update(app.boards, boardId, { activeTaskId: null });
+        tx.update(app.tasks, activeTaskId, parsed.output);
+      });
+      console.log("[transaction]", transaction);
+    } catch (error) {
+      console.log("ERROR", error);
+    }
+  };
+
+  return (
+    <>
+      <DialogTrigger
+        disabled={activeTask().status !== DONE_TASK_STATUS}
+        color="primary"
+        for={dialogId}
+      >
+        {t("tasks.forms.moveToDone")}
+        <ArrowRightIcon class="size-4" />
+      </DialogTrigger>
+      <Dialog id={dialogId}>
+        <DialogBox>
+          <DialogTitle>{t("tasks.forms.moveToDone")}</DialogTitle>
+          <DialogDescription>{t("tasks.forms.moveToDoneDescription")}</DialogDescription>
+          <form id={formId} onSubmit={onSubmit}>
+            <Fieldset>
+              <FormError message={issues()?.error} />
+              <TaskEstimateInput issues={issues()} />
+            </Fieldset>
+          </form>
+          <DialogActions>
+            <DialogClose />
+            <Button color="primary" form={formId} type="submit">
+              {t("common.save")}
+            </Button>
+          </DialogActions>
+        </DialogBox>
+        <DialogBackdrop />
+      </Dialog>
+    </>
+  );
+};
+
+const taskEstimateInputSchema = v.pipe(v.number(), v.picklist(fibonacciSequence));
+
+type TaskEstimateInputProps = {
+  issues?: FormIssues;
+  initialValue?: string;
+};
+
+const TaskEstimateInput: Component<TaskEstimateInputProps> = (props) => {
+  const { t } = useI18n();
+
+  return (
+    <>
+      <FieldsetLabel for="text">{t("tasks.fields.estimate")}</FieldsetLabel>
+      <Input
+        id="estimate"
+        name="estimate"
+        required
+        width="full"
+        type="number"
+        min={0}
+        value={props.initialValue}
+        {...getInvalidProps("estimate", props.issues)}
+      />
+      <FieldError id="estimate-error" message={props.issues?.errors?.estimate} />
+    </>
   );
 };
