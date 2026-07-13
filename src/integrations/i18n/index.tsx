@@ -39,9 +39,13 @@ const enDict = {
       estimate: "Estimate",
     },
     voting: {
+      votes: "Votes",
       vote: "Vote",
       retake: "Retake",
       show: "Show",
+    },
+    tasks: {
+      task: "Task",
     },
   },
   common: {

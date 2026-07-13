@@ -6,7 +6,8 @@ import { useJazzContext } from "~/integrations/jazz/provider";
 import { app, ParticipantInstance } from "~/integrations/jazz/schema";
 import { Button } from "~/ui/button/button";
 import { ArrowLeftIcon } from "~/ui/icons/arrow-left-icon";
-import { List, ListRow } from "~/ui/list/list";
+import { InfoRowContainer, InfoRowItem } from "~/ui/info-row/info-row";
+import { List, ListColumn, ListRow } from "~/ui/list/list";
 import { useBoardContext } from "./contexts/board-context";
 import { useParticipantsContext } from "./contexts/participants-context";
 import { TaskActionMenu } from "./task-action-menu";
@@ -61,17 +62,24 @@ const FinishedTaskListItem: Component<FinishedTaskListItemProps> = (props) => {
 
   return (
     <ListRow>
-      <div class="flex flex-col gap-2">
-        <pre>{JSON.stringify(props.task, null, 2)}</pre>
-        <Button onClick={onRetakeClick} disabled={Boolean(board().activeTaskId)} type="button">
-          <ArrowLeftIcon class="size-4" />
-          {t("tasks.voting.retake")}
-        </Button>
+      <div class="flex flex-col gap-4">
+        <h3 class="text-lg font-semibold">{t("tasks.tasks.task")}</h3>
+        <InfoRowContainer>
+          <InfoRowItem name={t("tasks.fields.text")} value={props.task.text} />
+          <InfoRowItem name={t("tasks.fields.estimate")} value={`${props.task.estimate}`} />
+        </InfoRowContainer>
+        <h3 class="text-lg font-semibold">{t("tasks.voting.votes")}</h3>
         <List>
           <For each={props.task.votesViaTask}>
             {(vote) => <VoteListItem participantsMap={participantsMap} vote={vote} />}
           </For>
         </List>
+        <div class="flex gap-2">
+          <Button onClick={onRetakeClick} disabled={Boolean(board().activeTaskId)} type="button">
+            <ArrowLeftIcon class="size-4" />
+            {t("tasks.voting.retake")}
+          </Button>
+        </div>
       </div>
       <TaskActionMenu task={props.task} />
     </ListRow>
@@ -92,7 +100,10 @@ const VoteListItem: Component<VoteListItemProps> = (props) => {
     <Show when={participant()}>
       {(participant) => (
         <ListRow>
-          <pre>{JSON.stringify({ vote: props.vote, participant: participant() }, null, 2)}</pre>
+          <ListColumn grow class="font-semibold">
+            {participant().name}
+          </ListColumn>
+          <ListColumn class="text-lg">{props.vote.vote}</ListColumn>
         </ListRow>
       )}
     </Show>
