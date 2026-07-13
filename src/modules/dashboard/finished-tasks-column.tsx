@@ -1,24 +1,33 @@
-import { Component, For } from "solid-js";
+import { Component, createMemo, createProjection, For, Show } from "solid-js";
 import { useI18n } from "~/integrations/i18n";
 import { DONE_TASK_STATUS } from "~/integrations/jazz/constants";
 import { createSubscribeAllStore } from "~/integrations/jazz/create-subscribe-all-store";
 import { useJazzContext } from "~/integrations/jazz/provider";
-import { app, TaskInstance } from "~/integrations/jazz/schema";
+import { app, ParticipantInstance } from "~/integrations/jazz/schema";
 import { Button } from "~/ui/button/button";
 import { ArrowLeftIcon } from "~/ui/icons/arrow-left-icon";
 import { List, ListRow } from "~/ui/list/list";
 import { useBoardContext } from "./contexts/board-context";
+import { useParticipantsContext } from "./contexts/participants-context";
 import { TaskActionMenu } from "./task-action-menu";
 
-export const FinishedTasksColumn: Component = () => {
+const createFinishedTasksStore = () => {
   const board = useBoardContext();
 
-  const tasks = createSubscribeAllStore(() => {
+  return createSubscribeAllStore(() => {
     const resolvedBoard = board();
     const activeTaskId = resolvedBoard.activeTaskId;
     const idFilter = activeTaskId ? ({ id: { ne: activeTaskId } } as const) : {};
-    return app.tasks.where({ status: DONE_TASK_STATUS, boardId: resolvedBoard.id, ...idFilter });
+    return app.tasks
+      .where({ status: DONE_TASK_STATUS, boardId: resolvedBoard.id, ...idFilter })
+      .include({ votesViaTask: true });
   });
+};
+
+type FinishedTaskModel = ReturnType<typeof createFinishedTasksStore>[0];
+
+export const FinishedTasksColumn: Component = () => {
+  const tasks = createFinishedTasksStore();
 
   return (
     <div>
@@ -30,7 +39,7 @@ export const FinishedTasksColumn: Component = () => {
 };
 
 type FinishedTaskListItemProps = {
-  task: TaskInstance;
+  task: FinishedTaskModel;
 };
 
 const FinishedTaskListItem: Component<FinishedTaskListItemProps> = (props) => {
@@ -38,6 +47,13 @@ const FinishedTaskListItem: Component<FinishedTaskListItemProps> = (props) => {
 
   const jazz = useJazzContext();
   const board = useBoardContext();
+  const participants = useParticipantsContext();
+
+  const participantsMap = createProjection<Record<string, ParticipantInstance>>((draft) => {
+    participants.forEach((participant) => {
+      draft[participant.id] = participant;
+    });
+  }, {});
 
   const onRetakeClick = () => {
     jazz().update(app.boards, board().id, { activeTaskId: props.task.id });
@@ -45,12 +61,40 @@ const FinishedTaskListItem: Component<FinishedTaskListItemProps> = (props) => {
 
   return (
     <ListRow>
-      <pre>{JSON.stringify(props.task, null, 2)}</pre>
-      <Button onClick={onRetakeClick} disabled={Boolean(board().activeTaskId)} type="button">
-        <ArrowLeftIcon class="size-4" />
-        {t("tasks.voting.retake")}
-      </Button>
+      <div class="flex flex-col gap-2">
+        <pre>{JSON.stringify(props.task, null, 2)}</pre>
+        <Button onClick={onRetakeClick} disabled={Boolean(board().activeTaskId)} type="button">
+          <ArrowLeftIcon class="size-4" />
+          {t("tasks.voting.retake")}
+        </Button>
+        <List>
+          <For each={props.task.votesViaTask}>
+            {(vote) => <VoteListItem participantsMap={participantsMap} vote={vote} />}
+          </For>
+        </List>
+      </div>
       <TaskActionMenu task={props.task} />
     </ListRow>
+  );
+};
+
+type VoteListItemProps = {
+  vote: FinishedTaskModel["votesViaTask"][0];
+  participantsMap: Record<string, ParticipantInstance>;
+};
+
+const VoteListItem: Component<VoteListItemProps> = (props) => {
+  const participant = createMemo<ParticipantInstance | undefined>(
+    () => props.participantsMap[props.vote.participantId],
+  );
+
+  return (
+    <Show when={participant()}>
+      {(participant) => (
+        <ListRow>
+          <pre>{JSON.stringify({ vote: props.vote, participant: participant() }, null, 2)}</pre>
+        </ListRow>
+      )}
+    </Show>
   );
 };
