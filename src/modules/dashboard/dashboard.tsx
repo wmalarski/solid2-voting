@@ -49,7 +49,7 @@ const TasksGrid: Component = () => {
         {t("common.cancel")}
       </Button>
       <ParticipantsPresenceBar />
-      <div class="grid grid-cols-3">
+      <div class="grid grid-cols-3 gap-4 p-4">
         <ReadyTasksColumn />
         <ActiveTaskColumn />
         <FinishedTasksColumn />

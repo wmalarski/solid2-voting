@@ -6,11 +6,17 @@ import { useJazzContext } from "~/integrations/jazz/provider";
 import { app, ParticipantInstance } from "~/integrations/jazz/schema";
 import { Button } from "~/ui/button/button";
 import { ArrowLeftIcon } from "~/ui/icons/arrow-left-icon";
-import { InfoRowContainer, InfoRowItem } from "~/ui/info-row/info-row";
 import { List, ListColumn, ListRow } from "~/ui/list/list";
 import { useBoardContext } from "./contexts/board-context";
 import { useParticipantsContext } from "./contexts/participants-context";
 import { TaskActionMenu } from "./task-action-menu";
+import {
+  TaskListRow,
+  TaskRowFooter,
+  TaskRowHeader,
+  TaskRowInformations,
+  TaskRowTitle,
+} from "./task-list-primitives";
 
 const createFinishedTasksStore = () => {
   const board = useBoardContext();
@@ -61,28 +67,25 @@ const FinishedTaskListItem: Component<FinishedTaskListItemProps> = (props) => {
   };
 
   return (
-    <ListRow>
-      <div class="flex flex-col gap-4">
-        <h3 class="text-lg font-semibold">{t("tasks.tasks.task")}</h3>
-        <InfoRowContainer>
-          <InfoRowItem name={t("tasks.fields.text")} value={props.task.text} />
-          <InfoRowItem name={t("tasks.fields.estimate")} value={`${props.task.estimate}`} />
-        </InfoRowContainer>
-        <h3 class="text-lg font-semibold">{t("tasks.voting.votes")}</h3>
-        <List>
-          <For each={props.task.votesViaTask}>
-            {(vote) => <VoteListItem participantsMap={participantsMap} vote={vote} />}
-          </For>
-        </List>
-        <div class="flex gap-2">
-          <Button onClick={onRetakeClick} disabled={Boolean(board().activeTaskId)} type="button">
-            <ArrowLeftIcon class="size-4" />
-            {t("tasks.voting.retake")}
-          </Button>
-        </div>
-      </div>
-      <TaskActionMenu task={props.task} />
-    </ListRow>
+    <TaskListRow>
+      <TaskRowHeader>
+        <TaskRowTitle />
+        <TaskActionMenu task={props.task} />
+      </TaskRowHeader>
+      <TaskRowInformations task={props.task} />
+      <h4 class="text-lg font-semibold">{t("tasks.voting.votes")}</h4>
+      <List>
+        <For each={props.task.votesViaTask}>
+          {(vote) => <VoteListItem participantsMap={participantsMap} vote={vote} />}
+        </For>
+      </List>
+      <TaskRowFooter>
+        <Button onClick={onRetakeClick} disabled={Boolean(board().activeTaskId)} type="button">
+          <ArrowLeftIcon class="size-4" />
+          {t("tasks.voting.retake")}
+        </Button>
+      </TaskRowFooter>
+    </TaskListRow>
   );
 };
 

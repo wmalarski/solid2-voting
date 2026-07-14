@@ -47,7 +47,7 @@ export const ActiveTaskColumn: Component = () => {
   const board = useBoardContext();
 
   return (
-    <div>
+    <div class="flex flex-col gap-4">
       <Show when={board().activeTaskId}>
         <ActiveTaskProvider>
           <ActiveTaskTaskActionMenu />

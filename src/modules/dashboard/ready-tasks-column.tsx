@@ -23,11 +23,18 @@ import { Fieldset } from "~/ui/fieldset/fieldset";
 import { FormError } from "~/ui/form-error/form-error";
 import { ArrowRightIcon } from "~/ui/icons/arrow-right-icon";
 import { PlusIcon } from "~/ui/icons/plus-icon";
-import { List, ListRow } from "~/ui/list/list";
+import { List } from "~/ui/list/list";
 import { FormIssues, parseFormValidationError } from "~/ui/utils/forms";
 import { BoardTasksTextarea, boardTasksTextareaSchema } from "./board-fields";
 import { useBoardContext } from "./contexts/board-context";
 import { TaskActionMenu } from "./task-action-menu";
+import {
+  TaskListRow,
+  TaskRowFooter,
+  TaskRowHeader,
+  TaskRowInformations,
+  TaskRowTitle,
+} from "./task-list-primitives";
 
 export const ReadyTasksColumn: Component = () => {
   const board = useBoardContext();
@@ -64,14 +71,19 @@ const ReadTaskListItem: Component<ReadTaskListItemProps> = (props) => {
   };
 
   return (
-    <ListRow>
-      <pre>{JSON.stringify(props.task, null, 2)}</pre>
-      <Button onClick={onVoteClick} disabled={Boolean(board().activeTaskId)} type="button">
-        {t("tasks.voting.vote")}
-        <ArrowRightIcon class="size-4" />
-      </Button>
-      <TaskActionMenu task={props.task} />
-    </ListRow>
+    <TaskListRow>
+      <TaskRowHeader>
+        <TaskRowTitle />
+        <TaskActionMenu task={props.task} />
+      </TaskRowHeader>
+      <TaskRowInformations task={props.task} />
+      <TaskRowFooter>
+        <Button onClick={onVoteClick} disabled={Boolean(board().activeTaskId)} type="button">
+          {t("tasks.voting.vote")}
+          <ArrowRightIcon class="size-4" />
+        </Button>
+      </TaskRowFooter>
+    </TaskListRow>
   );
 };
 
