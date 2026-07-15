@@ -31,17 +31,15 @@ import { Fieldset, FieldsetLabel } from "~/ui/fieldset/fieldset";
 import { FormError } from "~/ui/form-error/form-error";
 import { ArrowLeftIcon } from "~/ui/icons/arrow-left-icon";
 import { ArrowRightIcon } from "~/ui/icons/arrow-right-icon";
-import { CheckCircleIcon } from "~/ui/icons/check-circle-icon";
 import { RotateCwIcon } from "~/ui/icons/rotate-cw-icon";
 import { Input } from "~/ui/input/input";
-import { List, ListColumn, ListRow } from "~/ui/list/list";
-import { LoadingSpinner } from "~/ui/loading/loading";
 import { ToggleButton, ToggleButtonGroup } from "~/ui/toggle-button/toggle-button";
 import { FormIssues, getInvalidProps, parseFormValidationError } from "~/ui/utils/forms";
 import { ActiveTaskProvider, useActiveTaskContext } from "./contexts/active-task-context";
 import { useBoardContext } from "./contexts/board-context";
 import { useCurrentParticipant, useParticipantsContext } from "./contexts/participants-context";
 import { TaskActionMenu } from "./task-action-menu";
+import { VoteColumn, VoteList, VoteListRow, VoteParticipantColumn } from "./vote-list-primitives";
 
 export const ActiveTaskColumn: Component = () => {
   const board = useBoardContext();
@@ -139,11 +137,11 @@ const ParticipantsList: Component = () => {
   }, {});
 
   return (
-    <List>
+    <VoteList>
       <For each={participants}>
         {(participant) => <ParticipantsListItem votesMap={votesMap} participant={participant} />}
       </For>
-    </List>
+    </VoteList>
   );
 };
 
@@ -158,28 +156,10 @@ const ParticipantsListItem: Component<ParticipantsListItemProps> = (props) => {
   const vote = createMemo<VoteInstance | undefined>(() => props.votesMap[props.participant.id]);
 
   return (
-    <ListRow>
-      <ListColumn grow class="font-semibold">
-        {props.participant.name}
-      </ListColumn>
-      <Show
-        when={vote()}
-        fallback={
-          <div>
-            Not voted <LoadingSpinner />
-          </div>
-        }
-      >
-        {(vote) => (
-          <Show
-            when={activeTask().status === TODO_TASK_STATUS}
-            fallback={<pre>{JSON.stringify(vote().vote)}</pre>}
-          >
-            <CheckCircleIcon />
-          </Show>
-        )}
-      </Show>
-    </ListRow>
+    <VoteListRow>
+      <VoteParticipantColumn participant={props.participant} />
+      <VoteColumn task={activeTask()} vote={vote()} />
+    </VoteListRow>
   );
 };
 

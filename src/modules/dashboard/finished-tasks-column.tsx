@@ -6,17 +6,24 @@ import { useJazzContext } from "~/integrations/jazz/provider";
 import { app, ParticipantInstance } from "~/integrations/jazz/schema";
 import { Button } from "~/ui/button/button";
 import { ArrowLeftIcon } from "~/ui/icons/arrow-left-icon";
-import { List, ListColumn, ListRow } from "~/ui/list/list";
+import { ListColumn } from "~/ui/list/list";
 import { useBoardContext } from "./contexts/board-context";
 import { useParticipantsContext } from "./contexts/participants-context";
 import { TaskActionMenu } from "./task-action-menu";
 import {
+  TaskList,
   TaskListRow,
   TaskRowFooter,
   TaskRowHeader,
   TaskRowInformations,
   TaskRowTitle,
 } from "./task-list-primitives";
+import {
+  VoteList,
+  VoteListRow,
+  VoteParticipantColumn,
+  VoteValueColumn,
+} from "./vote-list-primitives";
 
 const createFinishedTasksStore = () => {
   const board = useBoardContext();
@@ -38,9 +45,9 @@ export const FinishedTasksColumn: Component = () => {
 
   return (
     <div>
-      <List>
+      <TaskList>
         <For each={tasks}>{(task) => <FinishedTaskListItem task={task} />}</For>
-      </List>
+      </TaskList>
     </div>
   );
 };
@@ -74,11 +81,11 @@ const FinishedTaskListItem: Component<FinishedTaskListItemProps> = (props) => {
       </TaskRowHeader>
       <TaskRowInformations task={props.task} />
       <h4 class="text-lg font-semibold">{t("tasks.voting.votes")}</h4>
-      <List>
+      <VoteList>
         <For each={props.task.votesViaTask}>
           {(vote) => <VoteListItem participantsMap={participantsMap} vote={vote} />}
         </For>
-      </List>
+      </VoteList>
       <TaskRowFooter>
         <Button onClick={onRetakeClick} disabled={Boolean(board().activeTaskId)} type="button">
           <ArrowLeftIcon class="size-4" />
@@ -102,12 +109,11 @@ const VoteListItem: Component<VoteListItemProps> = (props) => {
   return (
     <Show when={participant()}>
       {(participant) => (
-        <ListRow>
-          <ListColumn grow class="font-semibold">
-            {participant().name}
-          </ListColumn>
+        <VoteListRow>
+          <VoteParticipantColumn participant={participant()} />
+          <VoteValueColumn vote={props.vote} />
           <ListColumn class="text-lg">{props.vote.vote}</ListColumn>
-        </ListRow>
+        </VoteListRow>
       )}
     </Show>
   );

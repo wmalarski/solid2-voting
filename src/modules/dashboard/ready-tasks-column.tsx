@@ -23,12 +23,12 @@ import { Fieldset } from "~/ui/fieldset/fieldset";
 import { FormError } from "~/ui/form-error/form-error";
 import { ArrowRightIcon } from "~/ui/icons/arrow-right-icon";
 import { PlusIcon } from "~/ui/icons/plus-icon";
-import { List } from "~/ui/list/list";
 import { FormIssues, parseFormValidationError } from "~/ui/utils/forms";
 import { BoardTasksTextarea, boardTasksTextareaSchema } from "./board-fields";
 import { useBoardContext } from "./contexts/board-context";
 import { TaskActionMenu } from "./task-action-menu";
 import {
+  TaskList,
   TaskListRow,
   TaskRowFooter,
   TaskRowHeader,
@@ -49,9 +49,9 @@ export const ReadyTasksColumn: Component = () => {
   return (
     <div>
       <InsertTasksDialog />
-      <List>
+      <TaskList>
         <For each={tasks}>{(task) => <ReadTaskListItem task={task} />}</For>
-      </List>
+      </TaskList>
     </div>
   );
 };

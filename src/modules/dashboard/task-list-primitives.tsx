@@ -2,7 +2,11 @@ import { Component, ParentProps, Show } from "solid-js";
 import { useI18n } from "~/integrations/i18n";
 import { TaskInstance } from "~/integrations/jazz/schema";
 import { InfoRowContainer, InfoRowItem } from "~/ui/info-row/info-row";
-import { ListRow } from "~/ui/list/list";
+import { List, ListRow } from "~/ui/list/list";
+
+export const TaskList: Component<ParentProps> = (props) => {
+  return <List>{props.children}</List>;
+};
 
 export const TaskListRow: Component<ParentProps> = (props) => {
   return <ListRow class="flex flex-col gap-4">{props.children}</ListRow>;
