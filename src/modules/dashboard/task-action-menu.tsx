@@ -21,6 +21,7 @@ import { DropdownMenu, DropdownTrigger } from "~/ui/dropdown/dropdown";
 import { FieldError } from "~/ui/field-error/field-error";
 import { Fieldset, FieldsetLabel } from "~/ui/fieldset/fieldset";
 import { FormError } from "~/ui/form-error/form-error";
+import { EllipsisIcon } from "~/ui/icons/ellipsis-icon";
 import { Input } from "~/ui/input/input";
 import { MenuItem } from "~/ui/menu/menu";
 import {
@@ -49,12 +50,22 @@ export const TaskActionMenu: Component<TaskActionMenuProps> = (props) => {
 
   return (
     <>
-      <DropdownTrigger anchorName={anchorName} popovertarget={popoverTarget}>
-        {t("common.open")}
+      <DropdownTrigger
+        variant="ghost"
+        anchorName={anchorName}
+        popovertarget={popoverTarget}
+        aria-label={t("common.open")}
+        shape="circle"
+      >
+        <EllipsisIcon />
       </DropdownTrigger>
       <DropdownMenu anchorName={anchorName} id={popoverTarget}>
-        <MenuItem onClick={onMenuClickFactory(updateDialogId)}>{t("common.update")}</MenuItem>
-        <MenuItem onClick={onMenuClickFactory(deleteDialogId)}>{t("common.delete")}</MenuItem>
+        <MenuItem onClick={onMenuClickFactory(updateDialogId)}>
+          <a>{t("common.update")}</a>
+        </MenuItem>
+        <MenuItem onClick={onMenuClickFactory(deleteDialogId)}>
+          <a>{t("common.delete")}</a>
+        </MenuItem>
       </DropdownMenu>
       <DeleteTaskDialog dialogId={deleteDialogId} taskId={props.task.id} />
       <UpdateTaskDialog dialogId={updateDialogId} task={props.task} />

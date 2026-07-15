@@ -18,7 +18,7 @@ export const Dropdown: Component<DropdownProps> = (props) => {
   return (
     <div
       {...withoutVariants}
-      style={{ "position-name": `--${props.anchorName}` } as JSX.CSSProperties}
+      style={{ "position-anchor": `--${props.anchorName}` } as JSX.CSSProperties}
       class={dropdownRecipe({
         class: props.class,
         align: props.align,
@@ -43,8 +43,9 @@ export const DropdownMenu: Component<DropdownMenuProps> = (props) => {
   return (
     <ul
       {...withoutVariants}
-      style={{ "position-name": `--${props.anchorName}` } as JSX.CSSProperties}
-      class={dropdownRecipe({
+      style={{ "position-anchor": `--${props.anchorName}` } as JSX.CSSProperties}
+      popover
+      class={dropdownMenuRecipe({
         class: props.class,
         align: props.align,
         position: props.position,

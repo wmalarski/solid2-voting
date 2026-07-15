@@ -6,7 +6,6 @@ import { useJazzContext } from "~/integrations/jazz/provider";
 import { app, ParticipantInstance } from "~/integrations/jazz/schema";
 import { Button } from "~/ui/button/button";
 import { ArrowLeftIcon } from "~/ui/icons/arrow-left-icon";
-import { ListColumn } from "~/ui/list/list";
 import { useBoardContext } from "./contexts/board-context";
 import { useParticipantsContext } from "./contexts/participants-context";
 import { TaskActionMenu } from "./task-action-menu";
@@ -112,7 +111,6 @@ const VoteListItem: Component<VoteListItemProps> = (props) => {
         <VoteListRow>
           <VoteParticipantColumn participant={participant()} />
           <VoteValueColumn vote={props.vote} />
-          <ListColumn class="text-lg">{props.vote.vote}</ListColumn>
         </VoteListRow>
       )}
     </Show>
