@@ -81,7 +81,7 @@ export const JoinBoardScreen: Component = () => {
 
   return (
     <Errored fallback={ErrorFallback}>
-      <Loading fallback={<LoadingFallback />}>
+      <Loading on={`${params.boardId}/${params.token}`} fallback={<LoadingFallback />}>
         <Switch>
           <Match when={preview()} keyed>
             {(result) => renderPreview(result)}

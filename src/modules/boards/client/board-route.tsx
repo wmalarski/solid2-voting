@@ -1,5 +1,5 @@
 import { useNavigate, useParams } from "@solidjs/router";
-import { type Component, Errored, Show, useContext } from "solid-js";
+import { type Component, Errored, Loading, Show, useContext } from "solid-js";
 import { m } from "~/paraglide/messages.js";
 import { ActiveTaskColumn } from "~/modules/tasks/client/active-task-column";
 import { FinishedTasksColumn } from "~/modules/tasks/client/finished-tasks-column";
@@ -17,15 +17,17 @@ export const BoardRoute: Component = () => {
 
   return (
     <Errored fallback={ErrorFallback}>
-      <Show when={params.boardId} keyed>
-        {(boardId) => (
-          <BoardProvider boardId={boardId}>
-            <ParticipantsProvider>
-              <TasksGrid />
-            </ParticipantsProvider>
-          </BoardProvider>
-        )}
-      </Show>
+      <Loading fallback={<LoadingFallback />}>
+        <Show when={params.boardId} keyed>
+          {(boardId) => (
+            <BoardProvider boardId={boardId}>
+              <ParticipantsProvider>
+                <TasksGrid />
+              </ParticipantsProvider>
+            </BoardProvider>
+          )}
+        </Show>
+      </Loading>
     </Errored>
   );
 };

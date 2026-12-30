@@ -1,4 +1,6 @@
-import { type Component, createContext, type ParentProps } from "solid-js";
+import { type Component, createContext, Errored, Loading, type ParentProps } from "solid-js";
+import { ErrorFallback } from "~/modules/fallbacks/client/error-fallback";
+import { LoadingFallback } from "~/modules/fallbacks/client/loading-fallback";
 import { createBoardsStore } from "../stores/boards-store";
 
 const createBoardsContext = () => {
@@ -10,5 +12,11 @@ export const BoardsContext = createContext<ReturnType<typeof createBoardsContext
 export const BoardsProvider: Component<ParentProps> = (props) => {
   const value = createBoardsContext();
 
-  return <BoardsContext value={value}>{props.children}</BoardsContext>;
+  return (
+    <Errored fallback={ErrorFallback}>
+      <Loading fallback={<LoadingFallback />}>
+        <BoardsContext value={value}>{props.children}</BoardsContext>
+      </Loading>
+    </Errored>
+  );
 };

@@ -76,6 +76,7 @@ export const BoardInvitesList: Component<BoardInvitesListProps> = (props) => {
       )}
     >
       <Loading
+        on={props.boardId}
         fallback={
           <div class="flex flex-col gap-2">
             <h3 class="text-lg font-semibold">{m.invites_list_title()}</h3>
