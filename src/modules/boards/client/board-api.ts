@@ -19,8 +19,8 @@ const createBoardResponseSchema = v.object({
   snapshot: boardSnapshotSchema,
 });
 
-export async function fetchBoards(): Promise<BoardSummary[]> {
-  const result = await apiRequest("/api/boards", boardsResponseSchema);
+export async function fetchBoards(signal?: AbortSignal): Promise<BoardSummary[]> {
+  const result = await apiRequest("/api/boards", boardsResponseSchema, { signal });
   return result.boards;
 }
 

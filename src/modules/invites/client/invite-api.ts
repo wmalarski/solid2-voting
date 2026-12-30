@@ -23,8 +23,12 @@ function invitePath(boardId: string, token: string): string {
   return `/api/invites/${encodeURIComponent(boardId)}/${encodeURIComponent(token)}`;
 }
 
-export function fetchInvitePreview(boardId: string, token: string): Promise<InvitePreview> {
-  return apiRequest(invitePath(boardId, token), invitePreviewSchema);
+export function fetchInvitePreview(
+  boardId: string,
+  token: string,
+  signal?: AbortSignal,
+): Promise<InvitePreview> {
+  return apiRequest(invitePath(boardId, token), invitePreviewSchema, { signal });
 }
 
 export function joinBoardWithInvite(
@@ -38,10 +42,11 @@ export function joinBoardWithInvite(
   });
 }
 
-export async function fetchBoardInvites(boardId: string): Promise<Invite[]> {
+export async function fetchBoardInvites(boardId: string, signal?: AbortSignal): Promise<Invite[]> {
   const result = await apiRequest(
     `/api/boards/${encodeURIComponent(boardId)}/invites`,
     invitesResponseSchema,
+    { signal },
   );
   return result.invites;
 }
@@ -49,18 +54,24 @@ export async function fetchBoardInvites(boardId: string): Promise<Invite[]> {
 export function createBoardInvite(
   boardId: string,
   input: CreateInviteCommand,
+  signal?: AbortSignal,
 ): Promise<InviteCreated> {
   return apiRequest(`/api/boards/${encodeURIComponent(boardId)}/invites`, inviteCreatedSchema, {
     method: "POST",
     body: input,
+    signal,
   });
 }
 
-export async function revokeBoardInvite(boardId: string, inviteId: string): Promise<Invite> {
+export async function revokeBoardInvite(
+  boardId: string,
+  inviteId: string,
+  signal?: AbortSignal,
+): Promise<Invite> {
   const result = await apiRequest(
     `/api/boards/${encodeURIComponent(boardId)}/invites/${encodeURIComponent(inviteId)}`,
     inviteResponseSchema,
-    { method: "DELETE" },
+    { method: "DELETE", signal },
   );
   return result.invite;
 }

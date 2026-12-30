@@ -1,7 +1,17 @@
 import type { ComponentProps } from "@solidjs/web";
-import { type Component, createSignal, createUniqueId, For, Show, Switch, Match } from "solid-js";
+import {
+  type Component,
+  createEffect,
+  createSignal,
+  createUniqueId,
+  For,
+  Match,
+  onSettled,
+  Show,
+  Switch,
+} from "solid-js";
 import { m } from "~/paraglide/messages.js";
-import { getErrorMessage } from "~/integrations/api-client";
+import { getErrorMessage, isAbortError } from "~/integrations/api-client";
 import { buildInviteJoinPath } from "~/modules/invites/client/invite-links";
 import {
   createBoardInvite,
@@ -35,11 +45,11 @@ type InviteDialogProps = {
   boardId: string;
 };
 
-function getInviteStatus(invite: Invite): InviteStatus {
+function getInviteStatus(invite: Invite, now: number): InviteStatus {
   if (invite.revokedAt !== null) {
     return "revoked";
   }
-  if (invite.validTo !== null && invite.validTo <= Date.now()) {
+  if (invite.validTo !== null && invite.validTo <= now) {
     return "expired";
   }
   if (invite.maxUses !== null && invite.uses >= invite.maxUses) {
@@ -57,27 +67,85 @@ export const BoardInviteDialog: Component<InviteDialogProps> = (props) => {
   const [listError, setListError] = createSignal<string | null>(null);
   const [formError, setFormError] = createSignal<string | null>(null);
   const [submitting, setSubmitting] = createSignal(false);
-  const [revokingId, setRevokingId] = createSignal<string | null>(null);
+  const [revokingIds, setRevokingIds] = createSignal<ReadonlySet<string>>(new Set());
   const [createdUrl, setCreatedUrl] = createSignal<string | null>(null);
   const [copied, setCopied] = createSignal(false);
+  const [copyError, setCopyError] = createSignal<string | null>(null);
+
+  let formElement: HTMLFormElement | undefined;
+  let disposed = false;
+  let loadController: AbortController | null = null;
+  let loadRequestId = 0;
+  let createController: AbortController | null = null;
+  const revokeControllers = new Map<string, AbortController>();
+
+  const setRevoking = (inviteId: string, revoking: boolean) => {
+    setRevokingIds((current) => {
+      const next = new Set(current);
+      if (revoking) {
+        next.add(inviteId);
+      } else {
+        next.delete(inviteId);
+      }
+      return next;
+    });
+  };
+
+  const resetDialog = () => {
+    loadRequestId += 1;
+    loadController?.abort();
+    loadController = null;
+    setLoading(false);
+    setInvites([]);
+    setListError(null);
+    setFormError(null);
+    setCopyError(null);
+    setCreatedUrl(null);
+    setCopied(false);
+    setRevokingIds(new Set<string>());
+    formElement?.reset();
+  };
+
+  onSettled(() => () => {
+    disposed = true;
+    loadController?.abort();
+    createController?.abort();
+    for (const controller of revokeControllers.values()) {
+      controller.abort();
+    }
+    revokeControllers.clear();
+  });
 
   const loadInvites = async () => {
+    const requestId = ++loadRequestId;
+    loadController?.abort();
+    const controller = new AbortController();
+    loadController = controller;
     setLoading(true);
     setListError(null);
     try {
-      const nextInvites = await fetchBoardInvites(props.boardId);
+      const nextInvites = await fetchBoardInvites(props.boardId, controller.signal);
+      if (disposed || requestId !== loadRequestId) {
+        return;
+      }
       setInvites(nextInvites);
     } catch (error) {
+      if (disposed || requestId !== loadRequestId || isAbortError(error)) {
+        return;
+      }
       setListError(getErrorMessage(error));
     } finally {
-      setLoading(false);
+      if (loadController === controller) {
+        loadController = null;
+      }
+      if (!disposed && requestId === loadRequestId) {
+        setLoading(false);
+      }
     }
   };
 
   const onTriggerClick = () => {
-    setCreatedUrl(null);
-    setCopied(false);
-    setFormError(null);
+    resetDialog();
     void loadInvites();
   };
 
@@ -113,36 +181,69 @@ export const BoardInviteDialog: Component<InviteDialogProps> = (props) => {
       validTo = parsedExpiry;
     }
 
+    const controller = new AbortController();
+    createController?.abort();
+    createController = controller;
     setSubmitting(true);
     try {
-      const result = await createBoardInvite(props.boardId, { maxUses, validTo });
+      const result = await createBoardInvite(
+        props.boardId,
+        { maxUses, validTo },
+        controller.signal,
+      );
+      if (disposed) {
+        return;
+      }
       const url = `${window.location.origin}${buildInviteJoinPath(props.boardId, result.secret)}`;
       setCreatedUrl(url);
       setCopied(false);
+      setCopyError(null);
       setInvites((current) => [result.invite, ...current]);
       form.reset();
     } catch (error) {
+      if (disposed || isAbortError(error)) {
+        return;
+      }
       setFormError(getErrorMessage(error));
     } finally {
-      setSubmitting(false);
+      if (createController === controller) {
+        createController = null;
+      }
+      if (!disposed) {
+        setSubmitting(false);
+      }
     }
   };
 
   const onRevoke = async (inviteId: string) => {
-    if (revokingId() !== null) {
+    if (revokingIds().has(inviteId)) {
       return;
     }
-    setRevokingId(inviteId);
+    revokeControllers.get(inviteId)?.abort();
+    const controller = new AbortController();
+    revokeControllers.set(inviteId, controller);
+    setRevoking(inviteId, true);
     setListError(null);
     try {
-      const revoked = await revokeBoardInvite(props.boardId, inviteId);
+      const revoked = await revokeBoardInvite(props.boardId, inviteId, controller.signal);
+      if (disposed) {
+        return;
+      }
       setInvites((current) =>
         current.map((invite) => (invite.id === revoked.id ? revoked : invite)),
       );
     } catch (error) {
+      if (disposed || isAbortError(error)) {
+        return;
+      }
       setListError(getErrorMessage(error));
     } finally {
-      setRevokingId(null);
+      if (revokeControllers.get(inviteId) === controller) {
+        revokeControllers.delete(inviteId);
+        if (!disposed) {
+          setRevoking(inviteId, false);
+        }
+      }
     }
   };
 
@@ -151,11 +252,19 @@ export const BoardInviteDialog: Component<InviteDialogProps> = (props) => {
     if (!url) {
       return;
     }
+    setCopyError(null);
+    setCopied(false);
     try {
       await navigator.clipboard.writeText(url);
+      if (disposed) {
+        return;
+      }
       setCopied(true);
     } catch (error) {
-      setFormError(getErrorMessage(error));
+      if (disposed) {
+        return;
+      }
+      setCopyError(getErrorMessage(error));
     }
   };
 
@@ -165,7 +274,7 @@ export const BoardInviteDialog: Component<InviteDialogProps> = (props) => {
         <LinkIcon class="size-4" />
         {m.invites_manage()}
       </DialogTrigger>
-      <Dialog id={dialogId}>
+      <Dialog id={dialogId} onClose={resetDialog}>
         <DialogBox>
           <DialogTitle>{m.invites_title()}</DialogTitle>
           <DialogDescription>{m.invites_description()}</DialogDescription>
@@ -183,12 +292,19 @@ export const BoardInviteDialog: Component<InviteDialogProps> = (props) => {
                     {copied() ? m.invites_copied() : m.invites_copy()}
                   </Button>
                 </div>
+                <FormError message={copyError() ?? undefined} />
               </div>
             )}
           </Show>
 
           <FormError message={formError() ?? undefined} />
-          <form id={formId} onSubmit={onSubmit}>
+          <form
+            id={formId}
+            ref={(element) => {
+              formElement = element;
+            }}
+            onSubmit={onSubmit}
+          >
             <Fieldset>
               <FieldsetLabel for={`${dialogId}-max-uses`}>{m.invites_max_uses()}</FieldsetLabel>
               <Input
@@ -231,7 +347,7 @@ export const BoardInviteDialog: Component<InviteDialogProps> = (props) => {
                   {(invite) => (
                     <InviteListItem
                       invite={invite}
-                      revoking={revokingId() === invite.id}
+                      revoking={revokingIds().has(invite.id)}
                       onRevoke={() => void onRevoke(invite.id)}
                     />
                   )}
@@ -258,7 +374,44 @@ type InviteListItemProps = {
 };
 
 const InviteListItem: Component<InviteListItemProps> = (props) => {
-  const status = () => getInviteStatus(props.invite);
+  const [now, setNow] = createSignal(Date.now());
+
+  createEffect(
+    () => props.invite.validTo,
+    (validTo) => {
+      if (validTo === null) {
+        return;
+      }
+      let timeout: number | undefined;
+      let stopped = false;
+
+      const schedule = () => {
+        const remaining = validTo - Date.now();
+        const delay = remaining <= 0 ? 0 : Math.min(remaining, 60_000);
+        timeout = window.setTimeout(() => {
+          if (stopped) {
+            return;
+          }
+          const current = Date.now();
+          if (current >= validTo) {
+            setNow(current);
+          } else {
+            schedule();
+          }
+        }, delay);
+      };
+
+      schedule();
+      return () => {
+        stopped = true;
+        if (timeout !== undefined) {
+          window.clearTimeout(timeout);
+        }
+      };
+    },
+  );
+
+  const status = () => getInviteStatus(props.invite, now());
 
   const usesLabel = () => {
     const maxUses = props.invite.maxUses;

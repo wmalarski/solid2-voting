@@ -9,11 +9,12 @@ import {
   Errored,
   Loading,
   Match,
+  onCleanup,
   Switch,
 } from "solid-js";
 import * as v from "valibot";
 import { m } from "~/paraglide/messages.js";
-import { ApiError, getErrorMessage } from "~/integrations/api-client";
+import { ApiError, getErrorMessage, isAbortError } from "~/integrations/api-client";
 import { BoardUsernameInput, boardUsernameInputSchema } from "~/modules/boards/client/board-fields";
 import { useBoardsContext } from "~/modules/boards/client/contexts/boards-context";
 import { ErrorFallback } from "~/modules/fallbacks/client/error-fallback";
@@ -38,10 +39,15 @@ export const JoinBoardScreen: Component = () => {
     async (): Promise<InvitePreviewResult> => {
       const boardId = params.boardId;
       const token = params.token;
+      const controller = new AbortController();
+      onCleanup(() => controller.abort());
       try {
-        const value = await fetchInvitePreview(boardId, token);
+        const value = await fetchInvitePreview(boardId, token, controller.signal);
         return { status: "ok", preview: value };
       } catch (error) {
+        if (isAbortError(error)) {
+          throw error;
+        }
         if (
           error instanceof ApiError &&
           (error.code === "invite_invalid" ||

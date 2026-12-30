@@ -1,5 +1,5 @@
 import { createStore, onSettled, reconcile } from "solid-js";
-import { getErrorMessage } from "~/integrations/api-client";
+import { getErrorMessage, isAbortError } from "~/integrations/api-client";
 import { joinBoardWithInvite } from "~/modules/invites/client/invite-api";
 import type { Board, BoardSummary, CreateBoardCommand, RenameBoardCommand } from "../../contract";
 import { toBoardSummary } from "../../contract";
@@ -24,11 +24,18 @@ export function createBoardsStore() {
   });
 
   let disposed = false;
+  let activeController: AbortController | null = null;
+  let loadRequestId = 0;
 
   const load = async () => {
+    const requestId = ++loadRequestId;
+    activeController?.abort();
+    const controller = new AbortController();
+    activeController = controller;
+
     try {
-      const boards = await fetchBoards();
-      if (disposed) {
+      const boards = await fetchBoards(controller.signal);
+      if (disposed || requestId !== loadRequestId) {
         return;
       }
       setState((draft) => {
@@ -37,13 +44,17 @@ export function createBoardsStore() {
         draft.error = null;
       });
     } catch (error) {
-      if (disposed) {
+      if (disposed || requestId !== loadRequestId || isAbortError(error)) {
         return;
       }
       setState((draft) => {
         draft.status = "error";
         draft.error = getErrorMessage(error);
       });
+    } finally {
+      if (activeController === controller) {
+        activeController = null;
+      }
     }
   };
 
@@ -79,6 +90,9 @@ export function createBoardsStore() {
     void load();
     return () => {
       disposed = true;
+      loadRequestId += 1;
+      activeController?.abort();
+      activeController = null;
     };
   });
 

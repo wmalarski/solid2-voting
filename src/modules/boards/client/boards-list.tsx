@@ -44,6 +44,16 @@ import { BoardInviteDialog } from "./board-invite-dialog";
 import { useBoardsContext } from "./contexts/boards-context";
 import type { BoardSummary } from "../contract";
 
+function resetBoardFormDialog(
+  form: HTMLFormElement | undefined,
+  resetIssues: () => void,
+  resetError: () => void,
+) {
+  resetIssues();
+  resetError();
+  form?.reset();
+}
+
 export const BoardsList: Component = () => {
   const boards = useBoardsContext();
   const sessionUserId = useSession();
@@ -123,6 +133,8 @@ const CreateBoardDialog: Component = () => {
   const [apiError, setApiError] = createSignal<string | null>(null);
   const [submitting, setSubmitting] = createSignal(false);
 
+  let formElement: HTMLFormElement | undefined;
+
   const onSubmit: ComponentProps<"form">["onSubmit"] = async (event) => {
     event.preventDefault();
     if (submitting()) {
@@ -161,15 +173,40 @@ const CreateBoardDialog: Component = () => {
 
   return (
     <>
-      <DialogTrigger color="primary" for={dialogId}>
+      <DialogTrigger
+        color="primary"
+        for={dialogId}
+        onClick={() =>
+          resetBoardFormDialog(
+            formElement,
+            () => setIssues(undefined),
+            () => setApiError(null),
+          )
+        }
+      >
         <PlusIcon class="size-4" />
         {m.board_forms_create()}
       </DialogTrigger>
-      <Dialog id={dialogId}>
+      <Dialog
+        id={dialogId}
+        onClose={() =>
+          resetBoardFormDialog(
+            formElement,
+            () => setIssues(undefined),
+            () => setApiError(null),
+          )
+        }
+      >
         <DialogBox>
           <DialogTitle>{m.board_forms_create()}</DialogTitle>
           <DialogDescription>{m.board_forms_create_description()}</DialogDescription>
-          <form id={formId} onSubmit={onSubmit}>
+          <form
+            id={formId}
+            ref={(element) => {
+              formElement = element;
+            }}
+            onSubmit={onSubmit}
+          >
             <Fieldset>
               <FormError message={issues()?.error ?? apiError() ?? undefined} />
               <BoardTitleInput issues={issues()} />
@@ -206,6 +243,13 @@ const JoinBoardDialog: Component = () => {
 
   const [error, setError] = createSignal<string | null>(null);
 
+  let formElement: HTMLFormElement | undefined;
+
+  const resetDialog = () => {
+    setError(null);
+    formElement?.reset();
+  };
+
   const onSubmit: ComponentProps<"form">["onSubmit"] = (event) => {
     event.preventDefault();
     const form = event.currentTarget;
@@ -225,15 +269,21 @@ const JoinBoardDialog: Component = () => {
 
   return (
     <>
-      <DialogTrigger color="secondary" for={dialogId}>
+      <DialogTrigger color="secondary" for={dialogId} onClick={resetDialog}>
         <LinkIcon class="size-4" />
         {m.boards_join()}
       </DialogTrigger>
-      <Dialog id={dialogId}>
+      <Dialog id={dialogId} onClose={resetDialog}>
         <DialogBox>
           <DialogTitle>{m.boards_join()}</DialogTitle>
           <DialogDescription>{m.boards_join_description()}</DialogDescription>
-          <form id={formId} onSubmit={onSubmit}>
+          <form
+            id={formId}
+            ref={(element) => {
+              formElement = element;
+            }}
+            onSubmit={onSubmit}
+          >
             <Fieldset>
               <FormError message={error() ?? undefined} />
               <FieldsetLabel for={codeInputId}>{m.boards_join_code()}</FieldsetLabel>
@@ -272,6 +322,10 @@ const DeleteBoardDialog: Component<DeleteBoardDialogProps> = (props) => {
   const [deleting, setDeleting] = createSignal(false);
   const [error, setError] = createSignal<string | null>(null);
 
+  const resetDialog = () => {
+    setError(null);
+  };
+
   const onSave = async () => {
     if (deleting()) {
       return;
@@ -296,6 +350,7 @@ const DeleteBoardDialog: Component<DeleteBoardDialogProps> = (props) => {
         shape="circle"
         size="sm"
         for={dialogId}
+        onClick={resetDialog}
       >
         <TrashIcon class="size-4" />
       </DialogTrigger>
@@ -304,6 +359,7 @@ const DeleteBoardDialog: Component<DeleteBoardDialogProps> = (props) => {
         dialogId={dialogId}
         error={error() ?? undefined}
         isLoading={deleting()}
+        onClose={resetDialog}
         onSave={() => void onSave()}
         title={m.board_forms_delete()}
         submitColor="warning"
@@ -326,6 +382,8 @@ const UpdateBoardDialog: Component<UpdateBoardDialogProps> = (props) => {
   const [issues, setIssues] = createSignal<FormIssues>();
   const [apiError, setApiError] = createSignal<string | null>(null);
   const [submitting, setSubmitting] = createSignal(false);
+
+  let formElement: HTMLFormElement | undefined;
 
   const onSubmit: ComponentProps<"form">["onSubmit"] = async (event) => {
     event.preventDefault();
@@ -360,15 +418,40 @@ const UpdateBoardDialog: Component<UpdateBoardDialogProps> = (props) => {
 
   return (
     <>
-      <DialogTrigger color="secondary" for={dialogId}>
+      <DialogTrigger
+        color="secondary"
+        for={dialogId}
+        onClick={() =>
+          resetBoardFormDialog(
+            formElement,
+            () => setIssues(undefined),
+            () => setApiError(null),
+          )
+        }
+      >
         <PencilIcon class="size-4" />
         {m.board_forms_update()}
       </DialogTrigger>
-      <Dialog id={dialogId}>
+      <Dialog
+        id={dialogId}
+        onClose={() =>
+          resetBoardFormDialog(
+            formElement,
+            () => setIssues(undefined),
+            () => setApiError(null),
+          )
+        }
+      >
         <DialogBox>
           <DialogTitle>{m.board_forms_update()}</DialogTitle>
           <DialogDescription>{m.board_forms_update_description()}</DialogDescription>
-          <form id={formId} onSubmit={onSubmit}>
+          <form
+            id={formId}
+            ref={(element) => {
+              formElement = element;
+            }}
+            onSubmit={onSubmit}
+          >
             <Fieldset>
               <FormError message={issues()?.error ?? apiError() ?? undefined} />
               <BoardTitleInput initialValue={props.board.title} issues={issues()} />
