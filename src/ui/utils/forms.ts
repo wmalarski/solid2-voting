@@ -45,7 +45,9 @@ export const getInvalidProps = (key: string, issues?: FormIssues) => {
   };
 };
 
-export const transformFormData = <T extends v.ObjectSchema<any, any>>(
+export const transformFormData = <
+  T extends v.ObjectSchema<v.ObjectEntries, v.ErrorMessage<v.ObjectIssue> | undefined>,
+>(
   schema: T,
   info: FormDataInfo = {},
 ) => {

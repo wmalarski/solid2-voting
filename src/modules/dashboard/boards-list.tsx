@@ -1,4 +1,4 @@
-import { ComponentProps } from "@solidjs/web";
+import type { ComponentProps } from "@solidjs/web";
 import { decode } from "decode-formdata";
 import { createSignal, createUniqueId, For, Loading, type Component } from "solid-js";
 import * as v from "valibot";
@@ -7,7 +7,7 @@ import { useSessionOrThrow } from "~/integrations/jazz/auth-provider";
 import { TODO_TASK_STATUS } from "~/integrations/jazz/constants";
 import { createSubscribeAllStore } from "~/integrations/jazz/create-subscribe-all-store";
 import { useJazzContext } from "~/integrations/jazz/provider";
-import { app, BoardInstance } from "~/integrations/jazz/app";
+import { app, type BoardInstance } from "~/integrations/jazz/app";
 import { AlertDialog } from "~/ui/alert-dialog/alert-dialog";
 import { Button } from "~/ui/button/button";
 import {
@@ -27,7 +27,7 @@ import { PencilIcon } from "~/ui/icons/pencil-icon";
 import { PlusIcon } from "~/ui/icons/plus-icon";
 import { TrashIcon } from "~/ui/icons/trash-icon";
 import { List, ListRow } from "~/ui/list/list";
-import { FormIssues, parseFormValidationError } from "~/ui/utils/forms";
+import { type FormIssues, parseFormValidationError } from "~/ui/utils/forms";
 import {
   BoardTasksTextarea,
   boardTasksTextareaSchema,

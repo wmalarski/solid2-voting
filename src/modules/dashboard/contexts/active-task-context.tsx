@@ -1,4 +1,11 @@
-import { Component, createContext, createMemo, ParentProps, untrack, useContext } from "solid-js";
+import {
+  type Component,
+  createContext,
+  createMemo,
+  type ParentProps,
+  untrack,
+  useContext,
+} from "solid-js";
 import { createSubscribeRequiredOneSignal } from "~/integrations/jazz/create-subscribe-one-signal";
 import { app } from "~/integrations/jazz/app";
 import { useBoardContext } from "./board-context";

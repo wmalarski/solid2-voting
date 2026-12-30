@@ -1,4 +1,4 @@
-import { JSX } from "@solidjs/web/jsx-runtime";
+import type { JSX } from "@solidjs/web/jsx-runtime";
 import { type Component, omit } from "solid-js";
 import { Button } from "../button/button";
 import type { ComponentPropsWithClass, ComponentVariantProps } from "../utils/types";

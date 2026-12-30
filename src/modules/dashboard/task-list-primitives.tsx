@@ -1,6 +1,6 @@
-import { Component, ParentProps, Show } from "solid-js";
+import { type Component, type ParentProps, Show } from "solid-js";
 import { useI18n } from "~/integrations/i18n";
-import { TaskInstance } from "~/integrations/jazz/app";
+import type { TaskInstance } from "~/integrations/jazz/app";
 import { InfoRowContainer, InfoRowItem } from "~/ui/info-row/info-row";
 import { List, ListRow } from "~/ui/list/list";
 

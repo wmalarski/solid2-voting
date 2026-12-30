@@ -1,4 +1,4 @@
-import { type ComponentProps, Dynamic, type DynamicProps, type ValidComponent } from "@solidjs/web";
+import { type ComponentProps, dynamic, type ValidComponent } from "@solidjs/web";
 import { type Component, omit } from "solid-js";
 import { cn } from "tailwind-variants";
 import type { ComponentVariantProps } from "../utils/types";
@@ -28,16 +28,14 @@ export const Card: Component<CardProps> = (props) => {
   );
 };
 
-export type CardTitleProps<T extends ValidComponent> = DynamicProps<T>;
+export type CardTitleProps<T extends ValidComponent> = ComponentProps<T> & {
+  component: T | null | undefined | false;
+};
 
 export const CardTitle = <T extends ValidComponent>(props: CardTitleProps<T>) => {
-  return (
-    <Dynamic
-      {...props}
-      class={cardTitleRecipe({ class: props.class })}
-      component={props.component}
-    />
-  );
+  const Title = dynamic(() => props.component);
+  const withoutComponent = omit(props, "component", "class");
+  return <Title {...withoutComponent} class={cardTitleRecipe({ class: props.class })} />;
 };
 
 export type CardDescriptionProps = ComponentVariantProps<"span", typeof cardDescriptionRecipe>;

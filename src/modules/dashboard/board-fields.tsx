@@ -1,11 +1,11 @@
-import { type Component } from "solid-js";
+import type { Component } from "solid-js";
 import * as v from "valibot";
 import { useI18n } from "~/integrations/i18n";
 import { FieldError } from "~/ui/field-error/field-error";
 import { FieldsetLabel } from "~/ui/fieldset/fieldset";
 import { Input } from "~/ui/input/input";
 import { Textarea } from "~/ui/textarea/textarea";
-import { FormIssues, getInvalidProps } from "~/ui/utils/forms";
+import { type FormIssues, getInvalidProps } from "~/ui/utils/forms";
 
 export const boardTitleInputSchema = v.string();
 

@@ -11,7 +11,8 @@ export const createSubscribeAllStore = <T extends { id: string }>(
 
   createEffect(
     () => ({ db: jazz(), query: query() }),
-    ({ query, db }) => db.subscribe(query, (rows) => setCollection(reconcile(rows, "id"))),
+    ({ query: currentQuery, db }) =>
+      db.subscribe(currentQuery, (rows) => setCollection(reconcile(rows, "id"))),
   );
 
   return collection;

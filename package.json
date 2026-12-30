@@ -7,6 +7,7 @@
   "scripts": {
     "build": "cf workers types && tsc -b && vp build",
     "cf-typegen": "cf workers types",
+    "check:tailwind": "tailwind-lint --config ./src/index.css --auto",
     "deploy": "cf deploy",
     "dev": "vp dev",
     "jazz:generate": "jazz-tools generate --schema-dir src/integrations/jazz",
@@ -28,10 +29,13 @@
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^2.2.3",
+    "@e18e/eslint-plugin": "^0.8.1",
     "@types/node": "^26.6.12",
     "cf": "1.4.0",
     "daisyui": "^5.8.3",
+    "eslint-plugin-solid": "^0.20.1",
     "knip": "^6.59.0",
+    "tailwind-lint": "^0.17.3",
     "typescript": "~7.1.2",
     "vite": "catalog:",
     "vite-plugin-solid": "3.0.0-next.7",

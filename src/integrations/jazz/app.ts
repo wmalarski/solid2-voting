@@ -1,4 +1,4 @@
-import { type RowOf } from "jazz-tools";
+import type { RowOf } from "jazz-tools";
 import { app } from "./jazz.generated";
 
 export { app };

@@ -1,5 +1,6 @@
 import { cloudflare } from "@cloudflare/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
+import { lintConfig } from "./lint/config";
 import { defineConfig } from "vite-plus";
 import solid from "vite-plugin-solid";
 
@@ -8,11 +9,7 @@ export default defineConfig({
     "*": "vp check --fix",
   },
   fmt: {},
-  lint: {
-    jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
-    rules: { "vite-plus/prefer-vite-plus-imports": "error" },
-    options: { typeAware: true, typeCheck: true },
-  },
+  lint: lintConfig,
   plugins: [solid(), tailwindcss(), cloudflare()],
   build: {
     sourcemap: false,

@@ -1,9 +1,9 @@
-import { Component, createMemo, createProjection, For, Show } from "solid-js";
+import { type Component, createMemo, createProjection, For, Show } from "solid-js";
 import { useI18n } from "~/integrations/i18n";
 import { DONE_TASK_STATUS } from "~/integrations/jazz/constants";
 import { createSubscribeAllStore } from "~/integrations/jazz/create-subscribe-all-store";
 import { useJazzContext } from "~/integrations/jazz/provider";
-import { app, ParticipantInstance } from "~/integrations/jazz/app";
+import { app, type ParticipantInstance } from "~/integrations/jazz/app";
 import { Button } from "~/ui/button/button";
 import { ArrowLeftIcon } from "~/ui/icons/arrow-left-icon";
 import { useBoardContext } from "./contexts/board-context";
@@ -101,12 +101,12 @@ type VoteListItemProps = {
 };
 
 const VoteListItem: Component<VoteListItemProps> = (props) => {
-  const participant = createMemo<ParticipantInstance | undefined>(
+  const participantMemo = createMemo<ParticipantInstance | undefined>(
     () => props.participantsMap[props.vote.participantId],
   );
 
   return (
-    <Show when={participant()}>
+    <Show when={participantMemo()}>
       {(participant) => (
         <VoteListRow>
           <VoteParticipantColumn participant={participant()} />

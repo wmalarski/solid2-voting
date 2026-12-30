@@ -1,17 +1,17 @@
 import {
-  Component,
+  type Component,
   createContext,
   createMemo,
   createSignal,
-  ParentProps,
+  type ParentProps,
   useContext,
 } from "solid-js";
 
 const createBoardIdContext = () => {
   const [boardId, setBoardId] = createSignal<string | null>(null);
 
-  const setBoard = (boardId: string | null) => {
-    setBoardId(boardId);
+  const setBoard = (nextBoardId: string | null) => {
+    setBoardId(nextBoardId);
   };
 
   return [boardId, { setBoard }] as const;

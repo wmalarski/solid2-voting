@@ -1,9 +1,9 @@
 import {
-  Component,
+  type Component,
   createContext,
   createEffect,
   createMemo,
-  ParentProps,
+  type ParentProps,
   useContext,
 } from "solid-js";
 import { useSessionOrThrow } from "~/integrations/jazz/auth-provider";
@@ -57,10 +57,10 @@ export const useCurrentParticipant = () => {
 const ParticipantsPush: Component<ParentProps> = (props) => {
   const jazz = useJazzContext();
 
-  const currentParticipant = useCurrentParticipant();
+  const activeParticipant = useCurrentParticipant();
 
   createEffect(
-    () => ({ db: jazz(), currentParticipant: currentParticipant() }),
+    () => ({ db: jazz(), currentParticipant: activeParticipant() }),
     ({ db, currentParticipant }) => {
       const interval = setInterval(() => {
         db.update(app.participants, currentParticipant.id, { lastActive: new Date() });

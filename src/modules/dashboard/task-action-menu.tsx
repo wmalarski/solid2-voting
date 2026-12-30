@@ -1,9 +1,9 @@
-import { ComponentProps } from "@solidjs/web";
-import { Component, createSignal, createUniqueId } from "solid-js";
+import type { ComponentProps } from "@solidjs/web";
+import { type Component, createSignal, createUniqueId } from "solid-js";
 import * as v from "valibot";
 import { useI18n } from "~/integrations/i18n";
 import { useJazzContext } from "~/integrations/jazz/provider";
-import { app, TaskInstance } from "~/integrations/jazz/app";
+import { app, type TaskInstance } from "~/integrations/jazz/app";
 import { AlertDialog } from "~/ui/alert-dialog/alert-dialog";
 import { Button } from "~/ui/button/button";
 import {
@@ -25,7 +25,7 @@ import { EllipsisIcon } from "~/ui/icons/ellipsis-icon";
 import { Input } from "~/ui/input/input";
 import { MenuItem } from "~/ui/menu/menu";
 import {
-  FormIssues,
+  type FormIssues,
   getInvalidProps,
   parseFormValidationError,
   transformFormData,
@@ -61,10 +61,10 @@ export const TaskActionMenu: Component<TaskActionMenuProps> = (props) => {
       </DropdownTrigger>
       <DropdownMenu anchorName={anchorName} id={popoverTarget}>
         <MenuItem onClick={onMenuClickFactory(updateDialogId)}>
-          <a>{t("common.update")}</a>
+          <span>{t("common.update")}</span>
         </MenuItem>
         <MenuItem onClick={onMenuClickFactory(deleteDialogId)}>
-          <a>{t("common.delete")}</a>
+          <span>{t("common.delete")}</span>
         </MenuItem>
       </DropdownMenu>
       <DeleteTaskDialog dialogId={deleteDialogId} taskId={props.task.id} />

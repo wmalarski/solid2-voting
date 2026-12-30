@@ -1,6 +1,6 @@
-import { Component, Match, ParentProps, Switch } from "solid-js";
+import { type Component, Match, type ParentProps, Switch } from "solid-js";
 import { TODO_TASK_STATUS } from "~/integrations/jazz/constants";
-import { ParticipantInstance, TaskInstance, VoteInstance } from "~/integrations/jazz/app";
+import type { ParticipantInstance, TaskInstance, VoteInstance } from "~/integrations/jazz/app";
 import { CheckCircleIcon } from "~/ui/icons/check-circle-icon";
 import { List, ListColumn, ListRow } from "~/ui/list/list";
 import { LoadingSpinner } from "~/ui/loading/loading";

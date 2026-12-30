@@ -1,7 +1,7 @@
-import { ComponentProps } from "@solidjs/web";
+import type { ComponentProps } from "@solidjs/web";
 import { decode } from "decode-formdata";
 import {
-  Component,
+  type Component,
   createMemo,
   createProjection,
   createSignal,
@@ -13,7 +13,7 @@ import * as v from "valibot";
 import { useI18n } from "~/integrations/i18n";
 import { DONE_TASK_STATUS, TODO_TASK_STATUS } from "~/integrations/jazz/constants";
 import { useJazzContext } from "~/integrations/jazz/provider";
-import { app, ParticipantInstance, VoteInstance } from "~/integrations/jazz/app";
+import { app, type ParticipantInstance, type VoteInstance } from "~/integrations/jazz/app";
 import { AlertDialog } from "~/ui/alert-dialog/alert-dialog";
 import { Button } from "~/ui/button/button";
 import {
@@ -34,7 +34,7 @@ import { ArrowRightIcon } from "~/ui/icons/arrow-right-icon";
 import { RotateCwIcon } from "~/ui/icons/rotate-cw-icon";
 import { Input } from "~/ui/input/input";
 import { ToggleButton, ToggleButtonGroup } from "~/ui/toggle-button/toggle-button";
-import { FormIssues, getInvalidProps, parseFormValidationError } from "~/ui/utils/forms";
+import { type FormIssues, getInvalidProps, parseFormValidationError } from "~/ui/utils/forms";
 import { ActiveTaskProvider, useActiveTaskContext } from "./contexts/active-task-context";
 import { useBoardContext } from "./contexts/board-context";
 import { useCurrentParticipant, useParticipantsContext } from "./contexts/participants-context";
