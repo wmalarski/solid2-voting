@@ -93,19 +93,3 @@ export async function handleBoardInvites(
   }
   return methodNotAllowed("GET, POST");
 }
-
-export async function handleBoardInviteRevoke(
-  request: Request,
-  userId: string,
-  board: BoardStub,
-  inviteId: string,
-): Promise<Response> {
-  if (request.method !== "DELETE") {
-    return methodNotAllowed("DELETE");
-  }
-  const result = await board.revokeInvite(userId, { inviteId });
-  if (!result.ok) {
-    return resultErrorResponse(result.error);
-  }
-  return jsonOk({ invite: result.value });
-}

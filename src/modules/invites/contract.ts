@@ -1,6 +1,5 @@
 import * as v from "valibot";
 import { m } from "../../paraglide/messages.js";
-import { idSchema } from "../../integrations/validation";
 import { participantNameSchema } from "../participants/contract";
 
 export type Invite = {
@@ -8,7 +7,6 @@ export type Invite = {
   validTo: number | null;
   maxUses: number | null;
   uses: number;
-  revokedAt: number | null;
   createdAt: number;
   createdBy: string;
 };
@@ -32,7 +30,6 @@ export const inviteSchema = v.object({
   validTo: v.nullable(v.number()),
   maxUses: v.nullable(v.number()),
   uses: v.number(),
-  revokedAt: v.nullable(v.number()),
   createdAt: v.number(),
   createdBy: v.string(),
 });
@@ -79,10 +76,6 @@ export const createInviteCommandSchema = v.object({
   ),
 });
 export type CreateInviteCommand = v.InferOutput<typeof createInviteCommandSchema>;
-
-export const revokeInviteCommandSchema = v.object({
-  inviteId: idSchema,
-});
 
 export const joinWithInviteCommandSchema = v.object({
   secret: inviteTokenSchema,

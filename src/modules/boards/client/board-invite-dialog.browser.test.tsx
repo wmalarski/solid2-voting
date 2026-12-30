@@ -2,11 +2,7 @@ import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { BOARD_ID } from "~/modules/boards/tests/mocks";
 import { inviteCreatedMock, inviteMock } from "~/modules/invites/tests/mocks";
-import {
-  boardInvitesHandler,
-  createInviteHandler,
-  revokeInviteHandler,
-} from "~/modules/invites/tests/handlers";
+import { createInviteHandler } from "~/modules/invites/tests/handlers";
 import { BoardInviteDialog } from "./board-invite-dialog";
 import {
   captureScenario,
@@ -21,6 +17,11 @@ import { worker } from "~/test/msw";
 
 const INVITE_CREATED = "44444444-4444-4444-8444-444444444444";
 const SECRET = "secret-123";
+const RESPONSE_DELAY_MS = 200;
+
+async function delayResponse(): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, RESPONSE_DELAY_MS));
+}
 
 function stubClipboard(writeText: (text: string) => Promise<void>) {
   const originalOwn = Object.getOwnPropertyDescriptor(navigator, "clipboard");
@@ -46,14 +47,13 @@ afterEach(() => {
 });
 
 describe("BoardInviteDialog", () => {
-  it("loads invites and displays active, expired, exhausted, and revoked statuses", async () => {
+  it("loads invites and displays active, expired, and exhausted statuses", async () => {
     const now = Date.now();
     const invites = [
       inviteMock({ validTo: now + 60_000, maxUses: 5, uses: 1 }),
       inviteMock({ id: "invite-unlimited", validTo: null, maxUses: null, uses: 0 }),
       inviteMock({ id: "invite-expired", validTo: now - 60_000 }),
       inviteMock({ id: "invite-exhausted", maxUses: 1, uses: 1 }),
-      inviteMock({ id: "invite-revoked", revokedAt: now - 1_000 }),
     ];
     let resolveInvites: (response: Response) => void = () => {};
     const invitesResponse = new Promise<Response>((resolve) => {
@@ -76,24 +76,65 @@ describe("BoardInviteDialog", () => {
           expect(loadStarted).toBe(true);
         });
         expect(dialog.textContent).not.toContain("No invite links yet.");
+        await delayResponse();
 
         resolveInvites(HttpResponse.json({ invites }));
         await vi.waitFor(() => {
           expect(dialog.textContent).toContain("Uses: 1 / 5");
           expect(dialog.textContent).toContain("Expired");
           expect(dialog.textContent).toContain("Exhausted");
-          expect(dialog.textContent).toContain("Revoked");
         });
         expect(dialog.textContent).toContain("Uses: 0");
-        expect(dialog.querySelectorAll("ul li")).toHaveLength(5);
+        expect(dialog.querySelectorAll("ul li")).toHaveLength(4);
         expect(
           [...dialog.querySelectorAll("button")].filter(
             (button) => button.textContent?.trim() === "Revoke",
           ),
-        ).toHaveLength(2);
+        ).toHaveLength(0);
 
         expectUniqueIdsAndLabelAssociations(mounted.container);
         await expectAccessible(mounted.container);
+      } finally {
+        mounted.dispose();
+      }
+    });
+  });
+
+  it("shows a load error and retries", async () => {
+    let failing = true;
+    let inviteLoads = 0;
+    worker.use(
+      http.get("/api/boards/:boardId/invites", async () => {
+        inviteLoads += 1;
+        await delayResponse();
+        return failing
+          ? HttpResponse.json(
+              { error: { code: "internal_error", message: "Server unavailable" } },
+              { status: 503 },
+            )
+          : HttpResponse.json({ invites: [inviteMock()] });
+      }),
+    );
+
+    await captureScenario("board-invite-dialog", "error and retry", async () => {
+      const mounted = renderInviteDialog();
+      try {
+        findButton(mounted.container, "Invites").click();
+        const dialog = getOpenDialog(mounted.container);
+        await vi.waitFor(() => {
+          expect(dialog.textContent).toContain("Server unavailable");
+        });
+        const alert = queryRequired(dialog, '[role="alert"]');
+        expect(findButton(alert, "Retry")).toBeTruthy();
+        await expectAccessible(mounted.container);
+
+        failing = false;
+        findButton(alert, "Retry").click();
+        await vi.waitFor(() => {
+          expect(dialog.textContent).toContain("Uses: 0");
+        });
+        expect(dialog.textContent).not.toContain("Server unavailable");
+        expect(inviteLoads).toBe(2);
       } finally {
         mounted.dispose();
       }
@@ -117,8 +158,9 @@ describe("BoardInviteDialog", () => {
     let createRequests = 0;
     let inviteLoads = 0;
     worker.use(
-      http.get("/api/boards/:boardId/invites", () => {
+      http.get("/api/boards/:boardId/invites", async () => {
         inviteLoads += 1;
+        await delayResponse();
         return HttpResponse.json({ invites: [] });
       }),
       http.post("/api/boards/:boardId/invites", () => {
@@ -169,7 +211,7 @@ describe("BoardInviteDialog", () => {
     });
   });
 
-  it("validates, creates, copies, and revokes invite links", async () => {
+  it("validates, creates, and copies invite links", async () => {
     const seededInvite = inviteMock({ validTo: Date.now() + 60_000, maxUses: 5, uses: 1 });
     const writeText = vi.fn<(text: string) => Promise<void>>(async () => {});
     const restoreClipboard = stubClipboard(writeText);
@@ -184,19 +226,18 @@ describe("BoardInviteDialog", () => {
       secret: SECRET,
     });
     let createdBody: unknown;
-    let revokedInviteId: string | undefined;
     worker.use(
-      boardInvitesHandler([seededInvite]),
+      http.get("/api/boards/:boardId/invites", async () => {
+        await delayResponse();
+        return HttpResponse.json({ invites: [seededInvite] });
+      }),
       createInviteHandler(created, (command) => {
         createdBody = command;
-      }),
-      revokeInviteHandler({ ...seededInvite, revokedAt: Date.now() }, (inviteId) => {
-        revokedInviteId = inviteId;
       }),
     );
 
     try {
-      await captureScenario("board-invite-dialog", "create copy revoke", async () => {
+      await captureScenario("board-invite-dialog", "create copy", async () => {
         const mounted = renderInviteDialog();
         try {
           findButton(mounted.container, "Invites").click();
@@ -263,26 +304,11 @@ describe("BoardInviteDialog", () => {
 
           expectUniqueIdsAndLabelAssociations(mounted.container);
           await expectAccessible(mounted.container);
-
-          const findSeededRow = () =>
-            [...dialog.querySelectorAll("li")].find((row) =>
-              row.textContent?.includes("Uses: 1 / 5"),
-            );
-          const seededRow = findSeededRow();
-          if (!seededRow) {
-            throw new Error("Expected seeded invite row");
-          }
-          findButton(seededRow, "Revoke").click();
-          await vi.waitFor(() => {
-            expect(findSeededRow()?.textContent).toContain("Revoked");
-          });
-          const revokedRow = findSeededRow();
           expect(
-            [...(revokedRow?.querySelectorAll("button") ?? [])].some(
+            [...dialog.querySelectorAll("button")].some(
               (button) => button.textContent?.trim() === "Revoke",
             ),
           ).toBe(false);
-          expect(revokedInviteId).toBe(seededInvite.id);
         } finally {
           mounted.dispose();
         }

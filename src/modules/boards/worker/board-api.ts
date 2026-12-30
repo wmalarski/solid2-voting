@@ -12,7 +12,7 @@ import {
   removeDirectoryBoard,
   syncDirectoryForUser,
 } from "../../directory/worker/directory-sync";
-import { handleBoardInviteRevoke, handleBoardInvites } from "../../invites/worker/invite-api";
+import { handleBoardInvites } from "../../invites/worker/invite-api";
 import {
   boardActionSchema,
   createBoardCommandSchema,
@@ -136,9 +136,6 @@ export async function handleBoardRoute(
   }
   if (parts.length === 4 && subresource === "invites") {
     return handleBoardInvites(request, userId, board);
-  }
-  if (parts.length === 5 && subresource === "invites" && parts[4]) {
-    return handleBoardInviteRevoke(request, userId, board, parts[4]);
   }
   if (parts.length === 4 && subresource === "ws") {
     return handleBoardWebSocket(request, userId, board);

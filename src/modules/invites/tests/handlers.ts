@@ -8,7 +8,7 @@ import type {
   InvitePreview,
   JoinWithInviteCommand,
 } from "../contract";
-import { inviteCreatedMock, inviteMock, invitePreviewMock } from "./mocks";
+import { inviteCreatedMock, invitePreviewMock } from "./mocks";
 
 export function boardInvitesHandler(invites: Invite[] = []) {
   return http.get("/api/boards/:boardId/invites", () => HttpResponse.json({ invites }));
@@ -21,16 +21,6 @@ export function createInviteHandler(
   return http.post("/api/boards/:boardId/invites", async ({ request }) => {
     onRequest?.((await request.json()) as CreateInviteCommand);
     return HttpResponse.json(created);
-  });
-}
-
-export function revokeInviteHandler(
-  invite: Invite = inviteMock({ revokedAt: 1 }),
-  onRequest?: (inviteId: string) => void,
-) {
-  return http.delete("/api/boards/:boardId/invites/:inviteId", ({ params }) => {
-    onRequest?.(String(params.inviteId));
-    return HttpResponse.json({ invite });
   });
 }
 

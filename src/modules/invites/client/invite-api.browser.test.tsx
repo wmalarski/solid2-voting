@@ -6,7 +6,6 @@ import {
   createInviteHandler,
   invitePreviewHandler,
   joinInviteHandler,
-  revokeInviteHandler,
 } from "~/modules/invites/tests/handlers";
 import { captureScenario } from "~/test/browser-support";
 import { worker } from "~/test/msw";
@@ -15,13 +14,12 @@ import {
   fetchBoardInvites,
   fetchInvitePreview,
   joinBoardWithInvite,
-  revokeBoardInvite,
 } from "./invite-api";
 
 const TOKEN = "secret-123";
 
 describe("invite API", () => {
-  it("round-trips invite list, create, revoke, preview, and join responses", async () => {
+  it("round-trips invite list, create, preview, and join responses", async () => {
     const invite = inviteMock({
       validTo: Date.parse("2099-01-01T12:00"),
       maxUses: 5,
@@ -43,15 +41,11 @@ describe("invite API", () => {
     });
     let createCommand: unknown;
     let joinCommand: unknown;
-    let revokedInviteId: string | undefined;
 
     worker.use(
       boardInvitesHandler([invite]),
       createInviteHandler(created, (command) => {
         createCommand = command;
-      }),
-      revokeInviteHandler({ ...invite, revokedAt: 2 }, (inviteId) => {
-        revokedInviteId = inviteId;
       }),
       invitePreviewHandler(preview),
       joinInviteHandler(joinedSnapshot, (command) => {
@@ -64,16 +58,11 @@ describe("invite API", () => {
       await expect(
         createBoardInvite(BOARD_ID, { maxUses: 5, validTo: Date.parse("2099-01-01T12:00") }),
       ).resolves.toEqual(created);
-      await expect(revokeBoardInvite(BOARD_ID, invite.id)).resolves.toEqual({
-        ...invite,
-        revokedAt: 2,
-      });
       await expect(fetchInvitePreview(BOARD_ID, TOKEN)).resolves.toEqual(preview);
       await expect(joinBoardWithInvite(BOARD_ID, TOKEN, "Ada")).resolves.toEqual(joinedSnapshot);
 
       expect(createCommand).toEqual({ maxUses: 5, validTo: Date.parse("2099-01-01T12:00") });
       expect(joinCommand).toEqual({ name: "Ada" });
-      expect(revokedInviteId).toBe(invite.id);
     });
   });
 });

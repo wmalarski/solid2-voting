@@ -8,7 +8,6 @@ export function inviteMock(overrides: Partial<Invite> = {}): Invite {
     validTo: null,
     maxUses: null,
     uses: 0,
-    revokedAt: null,
     createdAt: 1,
     createdBy: USER_ID,
     ...overrides,

@@ -15,10 +15,6 @@ const invitesResponseSchema = v.object({
   invites: v.array(inviteSchema),
 });
 
-const inviteResponseSchema = v.object({
-  invite: inviteSchema,
-});
-
 function invitePath(boardId: string, token: string): string {
   return `/api/invites/${encodeURIComponent(boardId)}/${encodeURIComponent(token)}`;
 }
@@ -61,17 +57,4 @@ export function createBoardInvite(
     body: input,
     signal,
   });
-}
-
-export async function revokeBoardInvite(
-  boardId: string,
-  inviteId: string,
-  signal?: AbortSignal,
-): Promise<Invite> {
-  const result = await apiRequest(
-    `/api/boards/${encodeURIComponent(boardId)}/invites/${encodeURIComponent(inviteId)}`,
-    inviteResponseSchema,
-    { method: "DELETE", signal },
-  );
-  return result.invite;
 }

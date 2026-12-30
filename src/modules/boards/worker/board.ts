@@ -10,7 +10,6 @@ import {
   createInviteCommandSchema,
   inviteTokenCommandSchema,
   joinWithInviteCommandSchema,
-  revokeInviteCommandSchema,
   type CreateInviteCommand,
   type Invite,
   type InviteCreated,
@@ -63,13 +62,7 @@ type BoardMessage = {
 };
 
 function isInviteUsable(invite: Invite, now: number): boolean {
-  if (invite.revokedAt !== null) {
-    return false;
-  }
-  if (invite.validTo !== null && invite.validTo <= now) {
-    return false;
-  }
-  return true;
+  return invite.validTo === null || invite.validTo > now;
 }
 
 function isInviteExhausted(invite: Invite): boolean {
@@ -398,36 +391,11 @@ export class Board extends DurableObject<Env> {
           validTo: command.validTo ?? null,
           maxUses: command.maxUses ?? null,
           uses: 0,
-          revokedAt: null,
           createdAt: Date.now(),
           createdBy: userId,
         };
         inviteRepository.insertInvite(this.ctx.storage.sql, invite, hash);
         return { invite, secret, code: `${board.id}.${secret}` };
-      });
-    });
-  }
-
-  revokeInvite(userId: string, input: { inviteId: string }): Promise<Result<Invite>> {
-    return runResult(() => {
-      parseOrThrow(idSchema, userId);
-      const command = parseOrThrow(revokeInviteCommandSchema, input);
-
-      return this.ctx.storage.transactionSync(() => {
-        this.requireOwner(userId);
-        const invite = inviteRepository.getInviteById(this.ctx.storage.sql, command.inviteId);
-        if (!invite) {
-          throw new DomainError("not_found", "Invite not found");
-        }
-        if (invite.revokedAt === null) {
-          inviteRepository.revokeInvite(this.ctx.storage.sql, invite.id, Date.now());
-        }
-        return (
-          inviteRepository.getInviteById(this.ctx.storage.sql, invite.id) ?? {
-            ...invite,
-            revokedAt: Date.now(),
-          }
-        );
       });
     });
   }

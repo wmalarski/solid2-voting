@@ -427,7 +427,7 @@ describe("boards and directory", () => {
 });
 
 describe("invites", () => {
-  it("joins idempotently and enforces expiry, revocation, and max uses", async () => {
+  it("joins idempotently and enforces expiry and max uses", async () => {
     const owner = await createSession();
     const { boardId } = await createBoard(owner, {
       title: "Planning",
@@ -449,7 +449,6 @@ describe("invites", () => {
     expect(createdInvite.invite).toMatchObject({
       uses: 0,
       maxUses: 1,
-      revokedAt: null,
       createdBy: owner.userId,
     });
 
@@ -525,14 +524,6 @@ describe("invites", () => {
     const ownerInvites = await readJson<{ invites: { uses: number }[] }>(ownerInvitesResponse);
     expect(ownerInvites.invites[0]?.uses).toBe(1);
 
-    const secondInviteResponse = await api(`/api/boards/${boardId}/invites`, {
-      method: "POST",
-      cookie: owner.cookie,
-      body: { maxUses: 5 },
-    });
-    expect(secondInviteResponse.status).toBe(201);
-    const secondInvite = await readJson<InviteCreated>(secondInviteResponse);
-
     await expectApiError(
       await api(`/api/boards/${boardId}/invites`, {
         method: "POST",
@@ -541,40 +532,6 @@ describe("invites", () => {
       }),
       403,
       "forbidden",
-    );
-
-    const revokeResponse = await api(`/api/boards/${boardId}/invites/${secondInvite.invite.id}`, {
-      method: "DELETE",
-      cookie: owner.cookie,
-    });
-    expect(revokeResponse.status).toBe(200);
-    const revoked = await readJson<{ invite: { revokedAt: number | null } }>(revokeResponse);
-    expect(revoked.invite.revokedAt).toEqual(expect.any(Number));
-
-    await expectApiError(
-      await api(`/api/boards/${boardId}/invites/${secondInvite.invite.id}`, {
-        method: "DELETE",
-        cookie: bob.cookie,
-      }),
-      403,
-      "forbidden",
-    );
-    const revokedBody = await expectApiError(
-      await api(`/api/invites/${boardId}/${secondInvite.secret}/join`, {
-        method: "POST",
-        cookie: carol.cookie,
-        body: { name: "Carol" },
-      }),
-      403,
-      "invite_invalid",
-    );
-    expect(revokedBody.error.message).toBe(wrongSecretBody.error.message);
-    await expectApiError(
-      await api(`/api/invites/${boardId}/${secondInvite.secret}`, {
-        cookie: carol.cookie,
-      }),
-      403,
-      "invite_invalid",
     );
 
     const expiredInviteResponse = await api(`/api/boards/${boardId}/invites`, {

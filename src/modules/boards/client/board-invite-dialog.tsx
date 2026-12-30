@@ -1,25 +1,11 @@
 import type { ComponentProps } from "@solidjs/web";
-import {
-  type Component,
-  createEffect,
-  createSignal,
-  createUniqueId,
-  For,
-  Match,
-  onSettled,
-  Show,
-  Switch,
-} from "solid-js";
+import { type Component, createSignal, createUniqueId, onSettled, Show } from "solid-js";
 import * as v from "valibot";
 import { m } from "~/paraglide/messages.js";
-import { getLocale } from "~/paraglide/runtime.js";
 import { getErrorMessage, isAbortError } from "~/integrations/api-client";
+import { BoardInvitesList } from "~/modules/invites/client/board-invites-list";
+import { createBoardInvite } from "~/modules/invites/client/invite-api";
 import { buildInviteJoinPath } from "~/modules/invites/client/invite-links";
-import {
-  createBoardInvite,
-  fetchBoardInvites,
-  revokeBoardInvite,
-} from "~/modules/invites/client/invite-api";
 import { createInviteCommandSchema, type Invite } from "~/modules/invites/contract";
 import { Alert, AlertIcon } from "~/ui/alert/alert";
 import { Button } from "~/ui/button/button";
@@ -38,126 +24,57 @@ import { getFormString } from "~/ui/utils/forms";
 import { FormError } from "~/ui/form-error/form-error";
 import { LinkIcon } from "~/ui/icons/link-icon";
 import { Input } from "~/ui/input/input";
-import { List, ListRow } from "~/ui/list/list";
-import { LoadingSpinner } from "~/ui/loading/loading";
-
-type InviteStatus = "active" | "expired" | "exhausted" | "revoked";
 
 type InviteDialogProps = {
   boardId: string;
 };
 
-function getInviteStatus(invite: Invite, now: number): InviteStatus {
-  if (invite.revokedAt !== null) {
-    return "revoked";
-  }
-  if (invite.validTo !== null && invite.validTo <= now) {
-    return "expired";
-  }
-  if (invite.maxUses !== null && invite.uses >= invite.maxUses) {
-    return "exhausted";
-  }
-  return "active";
-}
-
 export const BoardInviteDialog: Component<InviteDialogProps> = (props) => {
   const dialogId = createUniqueId();
   const formId = createUniqueId();
 
-  const [invites, setInvites] = createSignal<Invite[]>([]);
-  const [loading, setLoading] = createSignal(false);
-  const [listError, setListError] = createSignal<string | null>(null);
+  const [openToken, setOpenToken] = createSignal(0);
+  const [createdInvites, setCreatedInvites] = createSignal<Invite[]>([]);
   const [formError, setFormError] = createSignal<string | null>(null);
   const [submitting, setSubmitting] = createSignal(false);
-  const [revokingIds, setRevokingIds] = createSignal<ReadonlySet<string>>(new Set());
   const [createdUrl, setCreatedUrl] = createSignal<string | null>(null);
   const [copied, setCopied] = createSignal(false);
   const [copyError, setCopyError] = createSignal<string | null>(null);
 
   let formElement: HTMLFormElement | undefined;
   let disposed = false;
-  let loadController: AbortController | null = null;
-  let loadRequestId = 0;
   let createController: AbortController | null = null;
   let createRequestId = 0;
-  const revokeControllers = new Map<string, AbortController>();
 
-  const setRevoking = (inviteId: string, revoking: boolean) => {
-    setRevokingIds((current) => {
-      const next = new Set(current);
-      if (revoking) {
-        next.add(inviteId);
-      } else {
-        next.delete(inviteId);
-      }
-      return next;
-    });
-  };
-
-  const resetDialog = () => {
-    loadRequestId += 1;
-    loadController?.abort();
-    loadController = null;
+  const resetFormState = () => {
     createRequestId += 1;
     createController?.abort();
     createController = null;
-    for (const controller of revokeControllers.values()) {
-      controller.abort();
-    }
-    revokeControllers.clear();
     setSubmitting(false);
-    setLoading(false);
-    setInvites([]);
-    setListError(null);
+    setCreatedInvites([]);
     setFormError(null);
     setCopyError(null);
     setCreatedUrl(null);
     setCopied(false);
-    setRevokingIds(new Set<string>());
     formElement?.reset();
+  };
+
+  const onClose: ComponentProps<"dialog">["onClose"] = (event) => {
+    if (event.currentTarget instanceof HTMLDialogElement && event.currentTarget.open) {
+      return;
+    }
+    resetFormState();
+    setOpenToken(0);
   };
 
   onSettled(() => () => {
     disposed = true;
-    loadController?.abort();
     createController?.abort();
-    for (const controller of revokeControllers.values()) {
-      controller.abort();
-    }
-    revokeControllers.clear();
   });
 
-  const loadInvites = async () => {
-    const requestId = ++loadRequestId;
-    loadController?.abort();
-    const controller = new AbortController();
-    loadController = controller;
-    setLoading(true);
-    setListError(null);
-    try {
-      const nextInvites = await fetchBoardInvites(props.boardId, controller.signal);
-      if (disposed || requestId !== loadRequestId) {
-        return;
-      }
-      setInvites(nextInvites);
-    } catch (error) {
-      if (disposed || requestId !== loadRequestId || isAbortError(error)) {
-        return;
-      }
-      setListError(getErrorMessage(error));
-    } finally {
-      if (loadController === controller) {
-        loadController = null;
-      }
-      if (!disposed && requestId === loadRequestId) {
-        setLoading(false);
-      }
-    }
-  };
-
   const onTriggerClick = () => {
-    resetDialog();
-    void loadInvites();
+    resetFormState();
+    setOpenToken((current) => current + 1);
   };
 
   const onSubmit: ComponentProps<"form">["onSubmit"] = async (event) => {
@@ -204,7 +121,7 @@ export const BoardInviteDialog: Component<InviteDialogProps> = (props) => {
       setCreatedUrl(url);
       setCopied(false);
       setCopyError(null);
-      setInvites((current) => [result.invite, ...current]);
+      setCreatedInvites((current) => [result.invite, ...current]);
       form.reset();
     } catch (error) {
       if (disposed || requestId !== createRequestId || isAbortError(error)) {
@@ -217,38 +134,6 @@ export const BoardInviteDialog: Component<InviteDialogProps> = (props) => {
       }
       if (!disposed && requestId === createRequestId) {
         setSubmitting(false);
-      }
-    }
-  };
-
-  const onRevoke = async (inviteId: string) => {
-    if (revokingIds().has(inviteId)) {
-      return;
-    }
-    revokeControllers.get(inviteId)?.abort();
-    const controller = new AbortController();
-    revokeControllers.set(inviteId, controller);
-    setRevoking(inviteId, true);
-    setListError(null);
-    try {
-      const revoked = await revokeBoardInvite(props.boardId, inviteId, controller.signal);
-      if (disposed || revokeControllers.get(inviteId) !== controller) {
-        return;
-      }
-      setInvites((current) =>
-        current.map((invite) => (invite.id === revoked.id ? revoked : invite)),
-      );
-    } catch (error) {
-      if (disposed || revokeControllers.get(inviteId) !== controller || isAbortError(error)) {
-        return;
-      }
-      setListError(getErrorMessage(error));
-    } finally {
-      if (revokeControllers.get(inviteId) === controller) {
-        revokeControllers.delete(inviteId);
-        if (!disposed) {
-          setRevoking(inviteId, false);
-        }
       }
     }
   };
@@ -280,7 +165,7 @@ export const BoardInviteDialog: Component<InviteDialogProps> = (props) => {
         <LinkIcon class="size-4" />
         {m.invites_manage()}
       </DialogTrigger>
-      <Dialog id={dialogId} onClose={resetDialog}>
+      <Dialog id={dialogId} onClose={onClose}>
         <DialogBox>
           <DialogTitle>{m.invites_title()}</DialogTitle>
           <DialogDescription>{m.invites_description()}</DialogDescription>
@@ -339,30 +224,9 @@ export const BoardInviteDialog: Component<InviteDialogProps> = (props) => {
             </Fieldset>
           </form>
 
-          <h3 class="text-lg font-semibold">{m.invites_list_title()}</h3>
-          <Switch
-            fallback={
-              <List>
-                <For each={invites()}>
-                  {(invite) => (
-                    <InviteListItem
-                      invite={invite}
-                      revoking={revokingIds().has(invite.id)}
-                      onRevoke={() => void onRevoke(invite.id)}
-                    />
-                  )}
-                </For>
-              </List>
-            }
-          >
-            <Match when={loading()}>
-              <LoadingSpinner />
-            </Match>
-            <Match when={invites().length === 0}>
-              <p>{m.invites_none()}</p>
-            </Match>
-          </Switch>
-          <FormError message={listError() ?? undefined} />
+          <Show when={openToken()} keyed>
+            <BoardInvitesList boardId={props.boardId} createdInvites={createdInvites()} />
+          </Show>
 
           <DialogActions>
             <DialogClose />
@@ -371,98 +235,5 @@ export const BoardInviteDialog: Component<InviteDialogProps> = (props) => {
         <DialogBackdrop />
       </Dialog>
     </>
-  );
-};
-
-type InviteListItemProps = {
-  invite: Invite;
-  revoking: boolean;
-  onRevoke: () => void;
-};
-
-const MAX_TIMEOUT_DELAY = 2_147_483_647;
-
-const InviteListItem: Component<InviteListItemProps> = (props) => {
-  const [now, setNow] = createSignal(Date.now());
-
-  createEffect(
-    () => props.invite.validTo,
-    (validTo) => {
-      if (validTo === null) {
-        return;
-      }
-      let timeout: number | undefined;
-      let stopped = false;
-
-      const schedule = () => {
-        const delay = Math.min(Math.max(validTo - Date.now(), 0), MAX_TIMEOUT_DELAY);
-        timeout = window.setTimeout(() => {
-          if (stopped) {
-            return;
-          }
-          const current = Date.now();
-          if (current >= validTo) {
-            setNow(current);
-          } else {
-            schedule();
-          }
-        }, delay);
-      };
-
-      schedule();
-      return () => {
-        stopped = true;
-        if (timeout !== undefined) {
-          window.clearTimeout(timeout);
-        }
-      };
-    },
-  );
-
-  const status = () => getInviteStatus(props.invite, now());
-
-  const usesLabel = () => {
-    const maxUses = props.invite.maxUses;
-    if (maxUses === null) {
-      return m.invites_uses({ uses: props.invite.uses });
-    }
-    return m.invites_uses_limit({ uses: props.invite.uses, max: maxUses });
-  };
-
-  const statusLabel = () => {
-    switch (status()) {
-      case "active":
-        return m.invites_active();
-      case "revoked":
-        return m.invites_revoked();
-      case "expired":
-        return m.invites_expired();
-      case "exhausted":
-        return m.invites_exhausted();
-    }
-  };
-
-  return (
-    <ListRow>
-      <div class="flex flex-col gap-1">
-        <span>{usesLabel()}</span>
-        <Show when={props.invite.validTo}>
-          {(validTo) => <span>{new Date(validTo()).toLocaleString(getLocale())}</span>}
-        </Show>
-        <span>{statusLabel()}</span>
-      </div>
-      <Show when={status() === "active"}>
-        <Button
-          color="warning"
-          type="button"
-          size="sm"
-          isLoading={props.revoking}
-          disabled={props.revoking}
-          onClick={props.onRevoke}
-        >
-          {m.invites_revoke()}
-        </Button>
-      </Show>
-    </ListRow>
   );
 };
