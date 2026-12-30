@@ -1,33 +1,21 @@
-import { http } from "msw";
+import { http, HttpResponse } from "msw";
 import { setupWorker } from "msw/browser";
-
-export type MockRequest = {
-  url: string;
-  method: string;
-  body: unknown;
-};
+import { boardListHandler } from "~/modules/boards/tests/handlers";
+import { boardInvitesHandler } from "~/modules/invites/tests/handlers";
+import { sessionHandler } from "~/modules/session/tests/handlers";
 
 const API_PATH = /\/api(?:\/|$)/;
 
-export const worker = setupWorker();
+const defaultHandlers = [
+  sessionHandler(),
+  boardListHandler(),
+  boardInvitesHandler(),
+  http.all(API_PATH, () =>
+    HttpResponse.json(
+      { error: { code: "not_found", message: "Unhandled test API request" } },
+      { status: 404 },
+    ),
+  ),
+];
 
-export function mockApi(handler: (request: MockRequest) => Response | Promise<Response>) {
-  const requests: MockRequest[] = [];
-  worker.use(
-    http.all(API_PATH, async ({ request }) => {
-      const url = new URL(request.url);
-      const method = request.method;
-      const body =
-        method === "GET" || method === "HEAD"
-          ? undefined
-          : await request
-              .clone()
-              .json()
-              .catch(() => undefined);
-      const mockRequest = { url: url.pathname + url.search, method, body };
-      requests.push(mockRequest);
-      return handler(mockRequest);
-    }),
-  );
-  return { requests };
-}
+export const worker = setupWorker(...defaultHandlers);

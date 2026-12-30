@@ -1,5 +1,12 @@
+import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import type { Invite, InviteCreated } from "~/modules/invites/contract";
+import { BOARD_ID } from "~/modules/boards/tests/mocks";
+import { inviteCreatedMock, inviteMock } from "~/modules/invites/tests/mocks";
+import {
+  boardInvitesHandler,
+  createInviteHandler,
+  revokeInviteHandler,
+} from "~/modules/invites/tests/handlers";
 import { BoardInviteDialog } from "./board-invite-dialog";
 import {
   captureScenario,
@@ -7,30 +14,13 @@ import {
   expectUniqueIdsAndLabelAssociations,
   findButton,
   getOpenDialog,
-  jsonResponse,
   mountComponent,
   queryRequired,
 } from "~/test/browser-support";
-import { mockApi } from "~/test/msw";
+import { worker } from "~/test/msw";
 
-const BOARD_ID = "11111111-1111-4111-8111-111111111111";
-const USER_ID = "22222222-2222-4222-8222-222222222222";
-const INVITE_ACTIVE = "33333333-3333-4333-8333-333333333333";
 const INVITE_CREATED = "44444444-4444-4444-8444-444444444444";
 const SECRET = "secret-123";
-
-function makeInvite(overrides: Partial<Invite> = {}): Invite {
-  return {
-    id: INVITE_ACTIVE,
-    validTo: Date.now() + 60_000,
-    maxUses: 5,
-    uses: 1,
-    revokedAt: null,
-    createdAt: 1,
-    createdBy: USER_ID,
-    ...overrides,
-  };
-}
 
 function stubClipboard(writeText: (text: string) => Promise<void>) {
   const originalOwn = Object.getOwnPropertyDescriptor(navigator, "clipboard");
@@ -58,23 +48,24 @@ afterEach(() => {
 describe("BoardInviteDialog", () => {
   it("loads invites and displays active, expired, exhausted, and revoked statuses", async () => {
     const now = Date.now();
-    const invites: Invite[] = [
-      makeInvite({ id: INVITE_ACTIVE, validTo: now + 60_000, maxUses: 5, uses: 1 }),
-      makeInvite({ id: "invite-unlimited", validTo: null, maxUses: null, uses: 0 }),
-      makeInvite({ id: "invite-expired", validTo: now - 60_000 }),
-      makeInvite({ id: "invite-exhausted", maxUses: 1, uses: 1 }),
-      makeInvite({ id: "invite-revoked", revokedAt: now - 1_000 }),
+    const invites = [
+      inviteMock({ validTo: now + 60_000, maxUses: 5, uses: 1 }),
+      inviteMock({ id: "invite-unlimited", validTo: null, maxUses: null, uses: 0 }),
+      inviteMock({ id: "invite-expired", validTo: now - 60_000 }),
+      inviteMock({ id: "invite-exhausted", maxUses: 1, uses: 1 }),
+      inviteMock({ id: "invite-revoked", revokedAt: now - 1_000 }),
     ];
     let resolveInvites: (response: Response) => void = () => {};
     const invitesResponse = new Promise<Response>((resolve) => {
       resolveInvites = resolve;
     });
-    const { requests } = mockApi(({ url, method }) => {
-      if (url === `/api/boards/${BOARD_ID}/invites` && method === "GET") {
+    let loadStarted = false;
+    worker.use(
+      http.get("/api/boards/:boardId/invites", () => {
+        loadStarted = true;
         return invitesResponse;
-      }
-      return jsonResponse({ error: { code: "not_found", message: "Not found" } }, 404);
-    });
+      }),
+    );
 
     await captureScenario("board-invite-dialog", "statuses", async () => {
       const mounted = renderInviteDialog();
@@ -82,16 +73,11 @@ describe("BoardInviteDialog", () => {
         findButton(mounted.container, "Invites").click();
         const dialog = getOpenDialog(mounted.container);
         await vi.waitFor(() => {
-          expect(
-            requests.some(
-              (request) =>
-                request.url === `/api/boards/${BOARD_ID}/invites` && request.method === "GET",
-            ),
-          ).toBe(true);
+          expect(loadStarted).toBe(true);
         });
         expect(dialog.textContent).not.toContain("No invite links yet.");
 
-        resolveInvites(jsonResponse({ invites }));
+        resolveInvites(HttpResponse.json({ invites }));
         await vi.waitFor(() => {
           expect(dialog.textContent).toContain("Uses: 1 / 5");
           expect(dialog.textContent).toContain("Expired");
@@ -115,39 +101,30 @@ describe("BoardInviteDialog", () => {
   });
 
   it("validates, creates, copies, and revokes invite links", async () => {
-    const seededInvite = makeInvite();
-    const createdInvite = makeInvite({
-      id: INVITE_CREATED,
-      validTo: Date.parse("2099-01-01T12:00"),
-      maxUses: 5,
-      uses: 0,
-    });
-    const createdPayload: InviteCreated = {
-      invite: createdInvite,
-      secret: SECRET,
-      code: `${BOARD_ID}.${SECRET}`,
-    };
+    const seededInvite = inviteMock({ validTo: Date.now() + 60_000, maxUses: 5, uses: 1 });
     const writeText = vi.fn<(text: string) => Promise<void>>(async () => {});
     const restoreClipboard = stubClipboard(writeText);
-    const { requests } = mockApi(({ url, method, body }) => {
-      if (url === `/api/boards/${BOARD_ID}/invites` && method === "GET") {
-        return jsonResponse({ invites: [seededInvite] });
-      }
-      if (url === `/api/boards/${BOARD_ID}/invites` && method === "POST") {
-        const input = body as { maxUses: number; validTo: number };
-        return jsonResponse({
-          invite: { ...createdInvite, validTo: input.validTo },
-          secret: SECRET,
-          code: `${BOARD_ID}.${SECRET}`,
-        });
-      }
-      if (url === `/api/boards/${BOARD_ID}/invites/${INVITE_ACTIVE}` && method === "DELETE") {
-        return jsonResponse({
-          invite: { ...seededInvite, revokedAt: Date.now() },
-        });
-      }
-      return jsonResponse({ error: { code: "not_found", message: "Not found" } }, 404);
+    const validTo = Date.parse("2099-01-01T12:00");
+    const created = inviteCreatedMock({
+      invite: {
+        id: INVITE_CREATED,
+        validTo,
+        maxUses: 5,
+        uses: 0,
+      },
+      secret: SECRET,
     });
+    let createdBody: unknown;
+    let revokedInviteId: string | undefined;
+    worker.use(
+      boardInvitesHandler([seededInvite]),
+      createInviteHandler(created, (command) => {
+        createdBody = command;
+      }),
+      revokeInviteHandler({ ...seededInvite, revokedAt: Date.now() }, (inviteId) => {
+        revokedInviteId = inviteId;
+      }),
+    );
 
     try {
       await captureScenario("board-invite-dialog", "create copy revoke", async () => {
@@ -194,16 +171,10 @@ describe("BoardInviteDialog", () => {
           );
           expect(linkInput.value).toBe(expectedUrl);
           expect(dialog.textContent).toContain("Uses: 0 / 5");
-          const createRequest = requests.find(
-            (request) =>
-              request.url === `/api/boards/${BOARD_ID}/invites` && request.method === "POST",
-          );
-          expect(createRequest?.body).toEqual({
+          expect(createdBody).toEqual({
             maxUses: 5,
             validTo: Date.parse("2099-01-01T12:00"),
           });
-          expect(createdPayload.invite.maxUses).toBe(5);
-
           findButton(dialog, "Copy").click();
           await vi.waitFor(() => {
             expect(writeText).toHaveBeenCalledWith(expectedUrl);
@@ -242,12 +213,7 @@ describe("BoardInviteDialog", () => {
               (button) => button.textContent?.trim() === "Revoke",
             ),
           ).toBe(false);
-          const revokeRequest = requests.find(
-            (request) =>
-              request.url === `/api/boards/${BOARD_ID}/invites/${INVITE_ACTIVE}` &&
-              request.method === "DELETE",
-          );
-          expect(revokeRequest).toBeTruthy();
+          expect(revokedInviteId).toBe(seededInvite.id);
         } finally {
           mounted.dispose();
         }

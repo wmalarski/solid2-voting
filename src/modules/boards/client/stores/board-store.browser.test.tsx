@@ -1,47 +1,20 @@
-import { ws } from "msw";
 import { createRoot, flush } from "solid-js";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { BoardSnapshot } from "../../contract";
-import { jsonResponse } from "~/test/browser-support";
-import { mockApi, worker } from "~/test/msw";
+import { BOARD_ID, boardSnapshotMock } from "~/modules/boards/tests/mocks";
+import { boardSocketHandler, getBoardHandler } from "~/modules/boards/tests/handlers";
+import { participantMock } from "~/modules/participants/tests/mocks";
+import { taskMock } from "~/modules/tasks/tests/mocks";
+import { worker } from "~/test/msw";
 import { createBoardStore } from "./board-store";
 
-const BOARD_ID = "11111111-1111-4111-8111-111111111111";
-const BOARD_SOCKET_PATH = /\/api\/boards\/[^/]+\/ws$/;
-
-function makeSnapshot(version: number, overrides?: Partial<BoardSnapshot>): BoardSnapshot {
-  return {
-    board: {
-      id: BOARD_ID,
-      title: "Board",
-      ownerId: "22222222-2222-4222-8222-222222222222",
-      activeTaskId: null,
-      version,
-      createdAt: 1,
-    },
-    tasks: [
-      {
-        id: "task-1",
-        text: "Task one",
-        estimate: null,
-        status: "todo",
-        position: 0,
-        createdAt: 1,
-      },
-    ],
-    participants: [
-      {
-        id: "participant-1",
-        userId: "22222222-2222-4222-8222-222222222222",
-        name: "Ada",
-        lastActive: 1,
-        online: false,
-      },
-    ],
-    votes: [],
+function makeSnapshot(version: number, overrides: Partial<BoardSnapshot> = {}): BoardSnapshot {
+  return boardSnapshotMock({
     version,
+    tasks: [taskMock({ text: "Task one" })],
+    participants: [participantMock()],
     ...overrides,
-  };
+  });
 }
 
 function setupBoardServer(snapshot: BoardSnapshot) {
@@ -49,18 +22,10 @@ function setupBoardServer(snapshot: BoardSnapshot) {
     send: (payload: unknown) => void;
     close: () => void;
   }[] = [];
-  mockApi(({ url, method }) => {
-    if (url === `/api/boards/${BOARD_ID}` && method === "GET") {
-      return jsonResponse(snapshot);
-    }
-    return jsonResponse({ error: { code: "not_found", message: "Not found" } }, 404);
-  });
   worker.use(
-    ws.link(BOARD_SOCKET_PATH).addEventListener("connection", ({ client }) => {
-      connections.push({
-        send: (payload) => client.send(JSON.stringify(payload)),
-        close: () => client.close(1000),
-      });
+    getBoardHandler(snapshot),
+    boardSocketHandler((connection) => {
+      connections.push(connection);
     }),
   );
   return { connections };
@@ -98,25 +63,8 @@ describe("createBoardStore", () => {
       });
 
       const updated = makeSnapshot(2, {
-        tasks: [
-          {
-            id: "task-1",
-            text: "Updated task",
-            estimate: null,
-            status: "done",
-            position: 0,
-            createdAt: 1,
-          },
-        ],
-        participants: [
-          {
-            id: "participant-1",
-            userId: "22222222-2222-4222-8222-222222222222",
-            name: "Ada",
-            lastActive: 2,
-            online: true,
-          },
-        ],
+        tasks: [taskMock({ text: "Updated task", status: "done" })],
+        participants: [participantMock({ lastActive: 2, online: true })],
       });
       connections[0]?.send({ type: "snapshot", snapshot: updated });
       await vi.waitFor(() => {
@@ -132,15 +80,7 @@ describe("createBoardStore", () => {
       expect(store.state.tasks[0]?.text).toBe("Updated task");
 
       const presence = makeSnapshot(2, {
-        participants: [
-          {
-            id: "participant-1",
-            userId: "22222222-2222-4222-8222-222222222222",
-            name: "Ada",
-            lastActive: 2,
-            online: true,
-          },
-        ],
+        participants: [participantMock({ lastActive: 2, online: true })],
       });
       connections[0]?.send({ type: "snapshot", snapshot: presence });
       await vi.waitFor(() => {

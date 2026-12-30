@@ -1,98 +1,73 @@
-import { ws } from "msw";
+import { HttpResponse } from "msw";
 import { createMemo, flush, Show } from "solid-js";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { BoardAction, BoardSnapshot } from "~/modules/boards/contract";
 import { BoardContext, BoardStoreContext } from "~/modules/boards/client/contexts/board-context";
 import { createBoardStore } from "~/modules/boards/client/stores/board-store";
+import { BOARD_ID, boardSnapshotMock } from "~/modules/boards/tests/mocks";
+import {
+  boardActionsHandler,
+  boardSocketHandler,
+  getBoardHandler,
+} from "~/modules/boards/tests/handlers";
 import { LoadingFallback } from "~/modules/fallbacks/client/loading-fallback";
 import { ParticipantsProvider } from "~/modules/participants/client/contexts/participants-context";
+import { participantMock } from "~/modules/participants/tests/mocks";
 import { SessionContext } from "~/modules/session/client/session-context";
+import { sessionMock } from "~/modules/session/tests/mocks";
+import { TASK_ID, taskMock } from "~/modules/tasks/tests/mocks";
+import { voteMock } from "~/modules/votes/tests/mocks";
 import {
   captureScenario,
   expectAccessible,
   expectUniqueIdsAndLabelAssociations,
   findButton,
-  jsonResponse,
   mountComponent,
   queryRequired,
 } from "~/test/browser-support";
-import { mockApi, worker } from "~/test/msw";
+import { worker } from "~/test/msw";
 import { ActiveTaskColumn } from "./active-task-column";
 
-const BOARD_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
-const TASK_ID = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
-const USER_ID = "22222222-2222-4222-8222-222222222222";
-const PARTICIPANT_ID = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 const OTHER_PARTICIPANT_ID = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
 const OTHER_USER_ID = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
-const BOARD_SOCKET_PATH = /\/api\/boards\/[^/]+\/ws$/;
 
 function setupBoardServer(
   onAction: (action: BoardAction) => Response | Promise<Response>,
   initialSnapshot: BoardSnapshot,
 ) {
   const actions: BoardAction[] = [];
-  const { requests } = mockApi(({ url, method, body }) => {
-    if (url === `/api/boards/${BOARD_ID}` && method === "GET") {
-      return jsonResponse(initialSnapshot);
-    }
-    if (url === `/api/boards/${BOARD_ID}/actions` && method === "POST") {
-      const action = body as BoardAction;
+  worker.use(
+    getBoardHandler(initialSnapshot),
+    boardActionsHandler(BOARD_ID, (action) => {
       actions.push(action);
       return onAction(action);
-    }
-    return jsonResponse({ error: { code: "not_found", message: "Not found" } }, 404);
-  });
-  worker.use(ws.link(BOARD_SOCKET_PATH).addEventListener("connection", () => {}));
-  return { requests, actions };
+    }),
+    boardSocketHandler(),
+  );
+  return { actions };
 }
 
 function makeSnapshot(version: number, overrides: Partial<BoardSnapshot> = {}): BoardSnapshot {
-  return {
-    board: {
-      id: BOARD_ID,
-      title: "Sprint",
-      ownerId: USER_ID,
-      activeTaskId: TASK_ID,
-      version,
-      createdAt: 1,
-    },
-    tasks: [
-      {
-        id: TASK_ID,
-        text: "Estimate me",
-        estimate: null,
-        status: "todo",
-        position: 0,
-        createdAt: 1,
-      },
-    ],
+  return boardSnapshotMock({
+    board: { title: "Sprint", activeTaskId: TASK_ID },
+    version,
+    tasks: [taskMock({ text: "Estimate me" })],
     participants: [
-      {
-        id: PARTICIPANT_ID,
-        userId: USER_ID,
-        name: "Ada",
-        lastActive: 1,
-        online: true,
-      },
-      {
+      participantMock({ online: true }),
+      participantMock({
         id: OTHER_PARTICIPANT_ID,
         userId: OTHER_USER_ID,
         name: "Bob",
-        lastActive: 1,
-        online: false,
-      },
+      }),
     ],
-    votes: [],
-    version,
     ...overrides,
-  };
+  });
 }
 
 function ActiveTaskHarness() {
   const store = createBoardStore(() => BOARD_ID);
   const board = createMemo(() => store.state.board, { name: "testBoard" });
-  const userId = createMemo(() => USER_ID, { name: "testUserId" });
+  const userId = createMemo(() => sessionMock().userId, { name: "testUserId" });
 
   return (
     <SessionContext value={userId}>
@@ -128,31 +103,25 @@ describe("ActiveTaskColumn voting", () => {
       resolveCastVote = resolve;
     });
     const votes = [
-      { id: "vote-1", taskId: TASK_ID, participantId: PARTICIPANT_ID, vote: 5 },
-      { id: "vote-2", taskId: TASK_ID, participantId: OTHER_PARTICIPANT_ID, vote: 8 },
+      voteMock({ id: "vote-1", vote: 5 }),
+      voteMock({ id: "vote-2", participantId: OTHER_PARTICIPANT_ID, vote: 8 }),
     ];
     const { actions } = setupBoardServer((action) => {
       if (action.type === "castVote") {
         return castVoteResponse;
       }
       if (action.type === "markTaskDone") {
-        return jsonResponse(
+        return HttpResponse.json(
           makeSnapshot(3, {
-            tasks: [
-              {
-                id: TASK_ID,
-                text: "Estimate me",
-                estimate: null,
-                status: "done",
-                position: 0,
-                createdAt: 1,
-              },
-            ],
+            tasks: [taskMock({ text: "Estimate me", status: "done" })],
             votes,
           }),
         );
       }
-      return jsonResponse({ error: { code: "not_found", message: "Not found" } }, 404);
+      return HttpResponse.json(
+        { error: { code: "not_found", message: "Not found" } },
+        { status: 404 },
+      );
     }, initial);
 
     await captureScenario("active-task", "optimistic vote and show votes", async () => {
@@ -175,7 +144,7 @@ describe("ActiveTaskColumn voting", () => {
         expect(radioFive.disabled).toBe(true);
         expect(mounted.container.textContent?.match(/Not voted/g)).toHaveLength(2);
 
-        resolveCastVote(jsonResponse(makeSnapshot(2, { votes })));
+        resolveCastVote(HttpResponse.json(makeSnapshot(2, { votes })));
         await vi.waitFor(() => {
           expect(radioFive.disabled).toBe(false);
         });
@@ -204,12 +173,7 @@ describe("ActiveTaskColumn voting", () => {
   });
 
   it("rolls back an optimistic vote when casting fails", async () => {
-    const existingVote = {
-      id: "vote-existing",
-      taskId: TASK_ID,
-      participantId: PARTICIPANT_ID,
-      vote: 3,
-    };
+    const existingVote = voteMock({ id: "vote-existing", vote: 3 });
     const initial = makeSnapshot(1, { votes: [existingVote] });
     let resolveCastVote: (response: Response) => void = () => {};
     const castVoteResponse = new Promise<Response>((resolve) => {
@@ -219,7 +183,10 @@ describe("ActiveTaskColumn voting", () => {
       if (action.type === "castVote") {
         return castVoteResponse;
       }
-      return jsonResponse({ error: { code: "not_found", message: "Not found" } }, 404);
+      return HttpResponse.json(
+        { error: { code: "not_found", message: "Not found" } },
+        { status: 404 },
+      );
     }, initial);
 
     await captureScenario("active-task", "optimistic vote rollback", async () => {
@@ -246,7 +213,10 @@ describe("ActiveTaskColumn voting", () => {
         expect(radioThree.checked).toBe(false);
 
         resolveCastVote(
-          jsonResponse({ error: { code: "internal_error", message: "Vote failed" } }, 500),
+          HttpResponse.json(
+            { error: { code: "internal_error", message: "Vote failed" } },
+            { status: 500 },
+          ),
         );
         await vi.waitFor(() => {
           expect(radioFive.checked).toBe(false);

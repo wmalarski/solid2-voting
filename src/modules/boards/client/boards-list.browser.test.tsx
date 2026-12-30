@@ -1,10 +1,23 @@
 import { createRouter, memoryHistory, type RouteSectionProps } from "@solidjs/router";
+import { http, HttpResponse } from "msw";
 import { createMemo } from "solid-js";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { BoardsList } from "./boards-list";
 import { BoardsProvider } from "./contexts/boards-context";
 import { SessionContext } from "~/modules/session/client/session-context";
-import type { Board, BoardSnapshot, BoardSummary } from "../contract";
+import {
+  BOARD_ID,
+  boardMock,
+  boardSnapshotMock,
+  boardSummaryMock,
+} from "~/modules/boards/tests/mocks";
+import {
+  boardListHandler,
+  createBoardHandler,
+  renameBoardHandler,
+} from "~/modules/boards/tests/handlers";
+import { directoryBoardsMock } from "~/modules/directory/tests/mocks";
+import { sessionMock } from "~/modules/session/tests/mocks";
 import {
   captureScenario,
   expectAccessible,
@@ -12,44 +25,18 @@ import {
   expectUniqueIdsAndLabelAssociations,
   findButton,
   getOpenDialog,
-  jsonResponse,
   mountComponent,
   queryRequired,
 } from "~/test/browser-support";
-import { mockApi } from "~/test/msw";
+import { worker } from "~/test/msw";
 
-const BOARD_ID = "11111111-1111-4111-8111-111111111111";
 const OTHER_BOARD_ID = "33333333-3333-4333-8333-333333333333";
-const USER_ID = "22222222-2222-4222-8222-222222222222";
-
-function makeBoard(overrides: Partial<Board> = {}): Board {
-  return {
-    id: BOARD_ID,
-    title: "Sprint",
-    ownerId: USER_ID,
-    activeTaskId: null,
-    version: 1,
-    createdAt: 1,
-    ...overrides,
-  };
-}
-
-function makeSnapshot(overrides: Partial<BoardSnapshot> = {}): BoardSnapshot {
-  const board = overrides.board ?? makeBoard();
-  return {
-    board,
-    tasks: [],
-    participants: [],
-    votes: [],
-    version: board.version,
-    ...overrides,
-  };
-}
+const OTHER_USER_ID = "44444444-4444-4444-8444-444444444444";
 
 function renderBoardsList() {
   const history = memoryHistory("/");
   function Layout(props: RouteSectionProps) {
-    const userId = createMemo(() => USER_ID, { name: "testSessionUserId" });
+    const userId = createMemo(() => sessionMock().userId, { name: "testSessionUserId" });
     return (
       <SessionContext value={userId}>
         <BoardsProvider>{props.children}</BoardsProvider>
@@ -68,7 +55,7 @@ function renderBoardsList() {
 }
 
 function boardError(message: string): Response {
-  return jsonResponse({ error: { code: "internal_error", message } }, 503);
+  return HttpResponse.json({ error: { code: "internal_error", message } }, { status: 503 });
 }
 
 afterEach(() => {
@@ -81,12 +68,7 @@ describe("BoardsList", () => {
     const boardsResponse = new Promise<Response>((resolve) => {
       resolveBoards = resolve;
     });
-    mockApi(({ url, method }) => {
-      if (url === "/api/boards" && method === "GET") {
-        return boardsResponse;
-      }
-      return jsonResponse({ error: { code: "not_found", message: "Not found" } }, 404);
-    });
+    worker.use(http.get("/api/boards", () => boardsResponse));
 
     await captureScenario("boards-list", "loading and empty", async () => {
       const mounted = renderBoardsList();
@@ -97,7 +79,7 @@ describe("BoardsList", () => {
         expect(mounted.container.querySelector("output")?.textContent).toContain("Loading...");
         expect(mounted.container.textContent).not.toContain("No boards yet.");
 
-        resolveBoards(jsonResponse({ boards: [] }));
+        resolveBoards(HttpResponse.json(directoryBoardsMock()));
         await vi.waitFor(() => {
           expect(mounted.container.textContent).toContain("No boards yet.");
         });
@@ -111,14 +93,15 @@ describe("BoardsList", () => {
 
   it("shows a load error and retries", async () => {
     let failing = true;
-    const { requests } = mockApi(({ url, method }) => {
-      if (url === "/api/boards" && method === "GET") {
+    let boardRequestCount = 0;
+    worker.use(
+      http.get("/api/boards", () => {
+        boardRequestCount += 1;
         return failing
           ? boardError("Server unavailable")
-          : jsonResponse({ boards: [{ ...makeBoard(), title: "After retry" }] });
-      }
-      return jsonResponse({ error: { code: "not_found", message: "Not found" } }, 404);
-    });
+          : HttpResponse.json(directoryBoardsMock([boardSummaryMock({ title: "After retry" })]));
+      }),
+    );
 
     await captureScenario("boards-list", "error and retry", async () => {
       const mounted = renderBoardsList();
@@ -137,9 +120,7 @@ describe("BoardsList", () => {
           expect(mounted.container.textContent).toContain("After retry");
         });
         expect(mounted.container.textContent).not.toContain("Server unavailable");
-        expect(
-          requests.filter((request) => request.url === "/api/boards" && request.method === "GET"),
-        ).toHaveLength(2);
+        expect(boardRequestCount).toBe(2);
       } finally {
         mounted.dispose();
       }
@@ -147,24 +128,14 @@ describe("BoardsList", () => {
   });
 
   it("renders boards with owner-only actions and unique labeled controls", async () => {
-    const ownedBoard: BoardSummary = {
-      id: BOARD_ID,
-      title: "Sprint",
-      ownerId: USER_ID,
-      createdAt: 1,
-    };
-    const otherBoard: BoardSummary = {
+    const ownedBoard = boardSummaryMock({ title: "Sprint" });
+    const otherBoard = boardSummaryMock({
       id: OTHER_BOARD_ID,
       title: "Community",
-      ownerId: "44444444-4444-4444-8444-444444444444",
+      ownerId: OTHER_USER_ID,
       createdAt: 2,
-    };
-    mockApi(({ url, method }) => {
-      if (url === "/api/boards" && method === "GET") {
-        return jsonResponse({ boards: [ownedBoard, otherBoard] });
-      }
-      return jsonResponse({ error: { code: "not_found", message: "Not found" } }, 404);
     });
+    worker.use(boardListHandler([ownedBoard, otherBoard]));
 
     await captureScenario("boards-list", "owner actions and ids", async () => {
       const mounted = renderBoardsList();
@@ -202,18 +173,13 @@ describe("BoardsList", () => {
   });
 
   it("validates and submits the create board dialog", async () => {
-    const createdSnapshot = makeSnapshot({
-      board: makeBoard({ title: "Sprint" }),
-    });
-    const { requests } = mockApi(({ url, method }) => {
-      if (url === "/api/boards" && method === "GET") {
-        return jsonResponse({ boards: [] });
-      }
-      if (url === "/api/boards" && method === "POST") {
-        return jsonResponse({ boardId: BOARD_ID, snapshot: createdSnapshot }, 201);
-      }
-      return jsonResponse({ error: { code: "not_found", message: "Not found" } }, 404);
-    });
+    const createdSnapshot = boardSnapshotMock({ board: { title: "Sprint" } });
+    let createBody: unknown;
+    worker.use(
+      createBoardHandler({ boardId: BOARD_ID, snapshot: createdSnapshot }, (input) => {
+        createBody = input;
+      }),
+    );
 
     await captureScenario("boards-list", "create dialog", async () => {
       const mounted = renderBoardsList();
@@ -248,10 +214,7 @@ describe("BoardsList", () => {
         await vi.waitFor(() => {
           expect(mounted.history.get()).toBe(`/boards/${BOARD_ID}`);
         });
-        const createRequest = requests.find(
-          (request) => request.url === "/api/boards" && request.method === "POST",
-        );
-        expect(createRequest?.body).toEqual({
+        expect(createBody).toEqual({
           title: "Sprint",
           username: "Ada",
           tasks: ["One", "Two"],
@@ -263,26 +226,15 @@ describe("BoardsList", () => {
   });
 
   it("validates and submits the update board dialog", async () => {
-    const initialBoard = makeBoard({ title: "Old title" });
-    const updatedBoard = makeBoard({ title: "New title", version: 2 });
-    const { requests } = mockApi(({ url, method }) => {
-      if (url === "/api/boards" && method === "GET") {
-        return jsonResponse({
-          boards: [
-            {
-              id: initialBoard.id,
-              title: initialBoard.title,
-              ownerId: initialBoard.ownerId,
-              createdAt: initialBoard.createdAt,
-            },
-          ],
-        });
-      }
-      if (url === `/api/boards/${BOARD_ID}` && method === "PATCH") {
-        return jsonResponse(makeSnapshot({ board: updatedBoard }));
-      }
-      return jsonResponse({ error: { code: "not_found", message: "Not found" } }, 404);
-    });
+    const initialBoard = boardMock({ title: "Old title" });
+    const updatedBoard = boardMock({ title: "New title", version: 2 });
+    let renameBody: unknown;
+    worker.use(
+      boardListHandler([boardSummaryMock({ title: initialBoard.title })]),
+      renameBoardHandler(boardSnapshotMock({ board: updatedBoard }), (input) => {
+        renameBody = input;
+      }),
+    );
 
     await captureScenario("boards-list", "update dialog", async () => {
       const mounted = renderBoardsList();
@@ -312,10 +264,7 @@ describe("BoardsList", () => {
           expect(mounted.container.textContent).toContain("New title");
         });
         expect(dialog.open).toBe(false);
-        const renameRequest = requests.find(
-          (request) => request.url === `/api/boards/${BOARD_ID}` && request.method === "PATCH",
-        );
-        expect(renameRequest?.body).toEqual({ title: "New title" });
+        expect(renameBody).toEqual({ title: "New title" });
       } finally {
         mounted.dispose();
       }
@@ -323,13 +272,6 @@ describe("BoardsList", () => {
   });
 
   it("validates and submits the join board dialog", async () => {
-    mockApi(({ url, method }) => {
-      if (url === "/api/boards" && method === "GET") {
-        return jsonResponse({ boards: [] });
-      }
-      return jsonResponse({ error: { code: "not_found", message: "Not found" } }, 404);
-    });
-
     await captureScenario("boards-list", "join dialog", async () => {
       const mounted = renderBoardsList();
       try {

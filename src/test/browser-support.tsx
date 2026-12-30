@@ -112,7 +112,3 @@ export function expectInvalidField(root: Element, control: Element, message: str
   const error = root.querySelector(`#${CSS.escape(describedBy ?? "")}`);
   expect(error?.textContent).toBe(message);
 }
-
-export function jsonResponse(body: unknown, status = 200): Response {
-  return Response.json(body, { status });
-}
