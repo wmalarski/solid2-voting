@@ -334,7 +334,7 @@ export const BoardInviteDialog: Component<InviteDialogProps> = (props) => {
             </Fieldset>
           </form>
 
-          <h4 class="text-lg font-semibold">{m.invites_list_title()}</h4>
+          <h3 class="text-lg font-semibold">{m.invites_list_title()}</h3>
           <Switch
             fallback={
               <List>

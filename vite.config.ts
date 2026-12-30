@@ -16,6 +16,7 @@ function appPlugins(ssr: boolean) {
 }
 
 export default defineConfig(({ mode }) => ({
+  publicDir: mode === "test" ? "public" : false,
   staged: {
     "*": "vp check --fix",
   },
@@ -32,6 +33,9 @@ export default defineConfig(({ mode }) => ({
   resolve: {
     tsconfigPaths: true,
   },
+  optimizeDeps: {
+    include: ["@solidjs/diagnostics", "axe-core", "msw", "msw/browser", "msw/experimental"],
+  },
   test: {
     projects: [
       {
@@ -43,6 +47,7 @@ export default defineConfig(({ mode }) => ({
         test: {
           name: "browser",
           include: ["**/*.browser.test.tsx"],
+          setupFiles: ["./src/test/msw.setup.ts"],
           browser: {
             enabled: true,
             provider: playwright(),

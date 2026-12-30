@@ -1,6 +1,6 @@
 import { tv } from "tailwind-variants";
 
-export const dropdownRecipe = tv({
+const dropdownRecipe = tv({
   base: "dropdown rounded-box bg-base-100 shadow-sm",
   variants: {
     align: {

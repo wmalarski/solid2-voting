@@ -3,6 +3,5 @@
   "entry": ["project.inlang/paraglide.config.ts"],
   "paths": {
     "~/*": ["./src/*"]
-  },
-  "ignoreDependencies": ["@solidjs/diagnostics", "axe-core"]
+  }
 }
