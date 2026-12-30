@@ -15,11 +15,13 @@
 
     // Type Checking & Safety
     "strict": true,
-    "types": ["vite-plus/client", "./worker-configuration.d.ts"],
+    "skipLibCheck": true,
+    "types": ["vite-plus/client"],
 
     // Paths
     "paths": {
       "~/*": ["./src/*"]
     }
-  }
+  },
+  "include": ["src", "vite.config.ts", "cloudflare.config.ts", ".cloudflare/types"]
 }

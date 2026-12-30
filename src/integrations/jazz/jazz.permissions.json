@@ -1,0 +1,14 @@
+{
+  "$schema": "https://jazz.tools/schemas/jazz.permissions.v1.json",
+  "$generated": {
+    "by": "jazz-tools generate from schema.ts — edit the TypeScript, not this file",
+    "sha256": "d3f198ce386d9d84b5f0110e8b34ec8d49906235b3db4da7b4986a29bd4cb54e"
+  },
+  "tables": {
+    "boards": { "read": "true", "insert": "true", "update": "true", "delete": "true" },
+    "invites": { "read": "true", "insert": "true", "update": "true", "delete": "true" },
+    "participants": { "read": "true", "insert": "true", "update": "true", "delete": "true" },
+    "tasks": { "read": "true", "insert": "true", "update": "true", "delete": "true" },
+    "votes": { "read": "true", "insert": "true", "update": "true", "delete": "true" }
+  }
+}

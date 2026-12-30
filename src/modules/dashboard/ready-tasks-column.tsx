@@ -6,7 +6,7 @@ import { useI18n } from "~/integrations/i18n";
 import { TODO_TASK_STATUS } from "~/integrations/jazz/constants";
 import { createSubscribeAllStore } from "~/integrations/jazz/create-subscribe-all-store";
 import { useJazzContext } from "~/integrations/jazz/provider";
-import { app, TaskInstance } from "~/integrations/jazz/schema";
+import { app, TaskInstance } from "~/integrations/jazz/app";
 import { Button } from "~/ui/button/button";
 import {
   closeDialog,
@@ -98,7 +98,7 @@ const InsertTasksDialog: Component = () => {
 
   const [issues, setIssues] = createSignal<FormIssues>();
 
-  const onSubmit: ComponentProps<"form">["onSubmit"] = (event) => {
+  const onSubmit: ComponentProps<"form">["onSubmit"] = async (event) => {
     event.preventDefault();
 
     const formData = new FormData(event.currentTarget);
@@ -112,7 +112,7 @@ const InsertTasksDialog: Component = () => {
 
     const boardId = board().id;
 
-    jazz().transaction((tx) => {
+    await jazz().transaction((tx) => {
       return parsed.output.tasks.map((text) =>
         tx.insert(app.tasks, { boardId: boardId, status: TODO_TASK_STATUS, text }),
       );

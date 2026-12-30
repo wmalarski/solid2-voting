@@ -13,7 +13,7 @@ import * as v from "valibot";
 import { useI18n } from "~/integrations/i18n";
 import { DONE_TASK_STATUS, TODO_TASK_STATUS } from "~/integrations/jazz/constants";
 import { useJazzContext } from "~/integrations/jazz/provider";
-import { app, ParticipantInstance, VoteInstance } from "~/integrations/jazz/schema";
+import { app, ParticipantInstance, VoteInstance } from "~/integrations/jazz/app";
 import { AlertDialog } from "~/ui/alert-dialog/alert-dialog";
 import { Button } from "~/ui/button/button";
 import {

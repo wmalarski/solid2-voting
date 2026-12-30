@@ -7,7 +7,7 @@ import { useSessionOrThrow } from "~/integrations/jazz/auth-provider";
 import { TODO_TASK_STATUS } from "~/integrations/jazz/constants";
 import { createSubscribeAllStore } from "~/integrations/jazz/create-subscribe-all-store";
 import { useJazzContext } from "~/integrations/jazz/provider";
-import { app, BoardInstance } from "~/integrations/jazz/schema";
+import { app, BoardInstance } from "~/integrations/jazz/app";
 import { AlertDialog } from "~/ui/alert-dialog/alert-dialog";
 import { Button } from "~/ui/button/button";
 import {
@@ -88,7 +88,7 @@ const CreateBoardDialog: Component = () => {
 
   const [issues, setIssues] = createSignal<FormIssues>();
 
-  const onSubmit: ComponentProps<"form">["onSubmit"] = (event) => {
+  const onSubmit: ComponentProps<"form">["onSubmit"] = async (event) => {
     event.preventDefault();
 
     const formData = new FormData(event.currentTarget);
@@ -107,9 +107,9 @@ const CreateBoardDialog: Component = () => {
       return;
     }
 
-    const userId = session().user_id;
+    const userId = session().accountId;
 
-    const result = jazz().transaction((tx) => {
+    const result = await jazz().transaction((tx) => {
       const board = tx.insert(app.boards, { title: parsed.output.title, ownerId: userId });
       const boardId = board.id;
       parsed.output.tasks.map((text) =>

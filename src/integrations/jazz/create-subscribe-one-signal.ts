@@ -1,5 +1,5 @@
-import { QueryBuilder } from "jazz-tools";
-import { Accessor, createEffect, createSignal } from "solid-js";
+import type { QueryBuilder } from "jazz-tools/client";
+import { type Accessor, createEffect, createSignal } from "solid-js";
 import { useJazzContext } from "./provider";
 
 export const createSubscribeOneSignal = <T extends { id: string }>(
@@ -11,8 +11,7 @@ export const createSubscribeOneSignal = <T extends { id: string }>(
 
   createEffect(
     () => ({ db: jazz(), query: query() }),
-    ({ query, db }) =>
-      db.subscribeAll(query, (delta) => setInstance(() => delta.all.at(0) ?? null)),
+    ({ query, db }) => db.subscribe(query, (rows) => setInstance(() => rows.at(0) ?? null)),
   );
 
   return instance;
@@ -34,8 +33,8 @@ export const createSubscribeRequiredOneSignal = <T extends { id: string }>(
   createEffect(
     () => ({ db: jazz(), query: query() }),
     ({ query, db }) =>
-      db.subscribeAll(query, (delta) => {
-        const result = delta.all.at(0);
+      db.subscribe(query, (rows) => {
+        const result = rows.at(0);
         if (!result) {
           throw new Error("Resource is not defined");
         }

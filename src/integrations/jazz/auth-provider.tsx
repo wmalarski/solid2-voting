@@ -1,48 +1,17 @@
-import {
-  createContext,
-  createEffect,
-  createMemo,
-  createSignal,
-  useContext,
-  type Component,
-  type ParentProps,
-} from "solid-js";
-import { useJazzContext } from "./provider";
-
-const createAuthContext = () => {
-  const jazz = useJazzContext();
-
-  const [authState, setAuthState] = createSignal(() => jazz().getAuthState());
-
-  createEffect(
-    () => ({ db: jazz() }),
-    ({ db }) => db.onAuthChanged(setAuthState),
-  );
-
-  return authState;
-};
-
-const AuthContext = createContext<ReturnType<typeof createAuthContext>>();
-
-export const AuthProvider: Component<ParentProps> = (props) => {
-  const context = createAuthContext();
-  return <AuthContext value={context}>{props.children}</AuthContext>;
-};
-
-export const useAuthContext = () => {
-  return useContext(AuthContext);
-};
+import type { JazzUser } from "jazz-tools/client";
+import { createMemo } from "solid-js";
+import { useJazzSnapshot } from "./provider";
 
 export const useSessionOrThrow = () => {
-  const context = useContext(AuthContext);
+  const snapshot = useJazzSnapshot();
 
-  return createMemo(() => {
-    const resolved = context();
+  return createMemo<JazzUser>(() => {
+    const user = snapshot().user;
 
-    if (!resolved.session) {
+    if (!user) {
       throw new Error("Session is not defined");
     }
 
-    return resolved.session;
+    return user;
   });
 };

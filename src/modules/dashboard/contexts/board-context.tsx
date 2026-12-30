@@ -1,6 +1,6 @@
 import { Component, createContext, ParentProps, useContext } from "solid-js";
 import { createSubscribeRequiredOneSignal } from "~/integrations/jazz/create-subscribe-one-signal";
-import { app } from "~/integrations/jazz/schema";
+import { app } from "~/integrations/jazz/app";
 import { useBoardIdOrThrow } from "./board-id-context";
 
 const createBoardContext = () => {

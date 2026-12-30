@@ -5,36 +5,37 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "build": "tsc -b && vp build",
-    "cf-typegen": "wrangler types",
+    "build": "cf workers types && tsc -b && vp build",
+    "cf-typegen": "cf workers types",
+    "deploy": "cf deploy",
     "dev": "vp dev",
+    "jazz:generate": "jazz-tools generate --schema-dir src/integrations/jazz",
     "knip": "knip",
     "prepare": "vp config",
     "preview": "vp preview"
   },
   "dependencies": {
-    "@solid-primitives/i18n": "3.0.0-next.2",
-    "@solidjs/web": "2.0.0-beta.17",
-    "@tailwindcss/vite": "^4.3.2",
+    "@solid-primitives/i18n": "3.0.2",
+    "@solidjs/web": "2.0.6",
+    "@tailwindcss/vite": "^4.3.5",
     "decode-formdata": "^0.9.0",
-    "jazz-tools": "2.0.0-alpha.52",
-    "solid-js": "2.0.0-beta.17",
-    "tailwind-merge": "3.6.0",
-    "tailwind-variants": "^3.2.2",
-    "tailwindcss": "^4.3.2",
-    "valibot": "^1.4.2"
+    "jazz-tools": "2.0.0-beta.11",
+    "solid-js": "2.0.6",
+    "tailwind-merge": "3.7.3",
+    "tailwind-variants": "^4.2.2",
+    "tailwindcss": "^4.3.5",
+    "valibot": "^1.6.0"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "^1.42.3",
-    "@cloudflare/workers-types": "^4.20260629.1",
-    "@types/node": "^26.1.1",
-    "daisyui": "^5.6.18",
-    "knip": "^6.26.0",
-    "typescript": "~7.0.2",
+    "@cloudflare/vite-plugin": "^2.2.3",
+    "@types/node": "^26.6.12",
+    "cf": "1.4.0",
+    "daisyui": "^5.8.3",
+    "knip": "^6.59.0",
+    "typescript": "~7.1.2",
     "vite": "catalog:",
     "vite-plugin-solid": "3.0.0-next.7",
-    "vite-plus": "catalog:",
-    "wrangler": "^4.105.0"
+    "vite-plus": "catalog:"
   },
   "packageManager": "pnpm@11.9.0"
 }

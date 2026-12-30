@@ -1,0 +1,45 @@
+{
+  "$schema": "https://jazz.tools/schemas/jazz.app.v1.json",
+  "$generated": {
+    "by": "jazz-tools generate from schema.ts — edit the TypeScript, not this file",
+    "sha256": "6343f7e4a1c3c385c88d26069df383e2fdf5fd694dc0435f57e47438214878fd"
+  },
+  "tables": {
+    "boards": {
+      "columns": { "title": "string", "activeTaskId": "uuid?", "ownerId": "string" },
+      "relations": { "activeTask": { "rel": "tasks", "column": "activeTaskId" } }
+    },
+    "invites": {
+      "columns": { "hash": "string", "validTo": "timestamp", "boardId": "uuid" },
+      "relations": { "board": { "rel": "boards", "column": "boardId" } }
+    },
+    "participants": {
+      "columns": {
+        "name": "string",
+        "boardId": "uuid",
+        "lastActive": "timestamp",
+        "userId": "string"
+      },
+      "relations": { "board": { "rel": "boards", "column": "boardId" } }
+    },
+    "tasks": {
+      "columns": {
+        "text": "string",
+        "estimate": "int?",
+        "status": { "enum": ["done", "todo"] },
+        "boardId": "uuid"
+      },
+      "relations": {
+        "board": { "rel": "boards", "column": "boardId" },
+        "votesViaTask": { "reverse": "votes", "relation": "task" }
+      }
+    },
+    "votes": {
+      "columns": { "vote": "int", "participantId": "uuid", "taskId": "uuid" },
+      "relations": {
+        "participant": { "rel": "participants", "column": "participantId" },
+        "task": { "rel": "tasks", "column": "taskId" }
+      }
+    }
+  }
+}

@@ -1,102 +1,83 @@
-import { BrowserAuthSecretStore, createDb } from "jazz-tools";
 import {
-  createContext,
-  createMemo,
-  onCleanup,
-  useContext,
+  startJazzClient,
+  type JazzClient,
+  type JazzClientConfig,
+  type JazzSession,
+  type JazzSessionSnapshot,
+} from "jazz-tools/client";
+import {
+  type Accessor,
   type Component,
+  createContext,
+  createSignal,
+  Match,
+  onSettled,
   type ParentProps,
+  Switch,
+  useContext,
 } from "solid-js";
+import { LoadingFallback } from "~/modules/fallbacks/loading-fallback";
 
-const createJazzContext = () => {
-  // const context = new JazzBrowserContextManager<typeof BoardAccount>();
-
-  const db = createMemo(async () => {
-    const appId = "solid2-voting";
-    const secret = await BrowserAuthSecretStore.getOrCreateSecret({ appId });
-    // const apiKey = import.meta.env.VITE_JAZZ_API_KEY;
-    // const serverUrl = `https://v2.sync.jazz.tools/?key=${apiKey}`;
-
-    const db = await createDb({ appId, secret });
-
-    return db;
-  });
-
-  onCleanup(async () => {
-    await db().shutdown();
-  });
-  // const isLoaded = createMemo(async () => {
-  //   const apiKey = import.meta.env.VITE_JAZZ_API_KEY;
-
-  //   console.log("[context.createContext] start");
-
-  //   await context.createContext({
-  //     AccountSchema: BoardAccount,
-  //     sync: { peer: `wss://cloud.jazz.tools?key=${apiKey}` },
-  //   });
-
-  //   console.log("[context.createContext] end");
-
-  //   return true;
-  // });
-
-  // const account = createMemo(() => {
-  //   console.log("[account]");
-
-  //   const isLoadedResolved = isLoaded();
-
-  //   console.log("[account]", { isLoadedResolved });
-
-  //   if (!isLoadedResolved) {
-  //     return null;
-  //   }
-
-  //   const currentValue = context.getCurrentValue();
-
-  //   console.log("[account]", { currentValue, inv: currentValue && "me" in currentValue });
-
-  //   if (!currentValue || !("me" in currentValue)) {
-  //     throw new Error("Error");
-  //   }
-
-  //   const id = currentValue.me.$jazz.id;
-
-  //   console.log("[account]", { id });
-
-  //   return createJazzResourceSubscription(() => ({
-  //     id,
-  //     key: "PROVIDER",
-  //     options: { resolve: { profile: true, root: false } },
-  //     schema: BoardAccount,
-  //   }));
-  // });
-
-  return db;
+const config: JazzClientConfig = {
+  serverUrl: null,
+  client: () => import("jazz-tools/local-first"),
 };
 
-const JazzContext = createContext<ReturnType<typeof createJazzContext>>();
+type JazzContextValue = {
+  session: JazzSession<JazzClient>;
+  snapshot: Accessor<JazzSessionSnapshot<JazzClient>>;
+};
+
+const JazzContext = createContext<JazzContextValue>();
 
 export const JazzProvider: Component<ParentProps> = (props) => {
-  const context = createJazzContext();
-  return <JazzContext value={context}>{props.children}</JazzContext>;
+  const session = startJazzClient(config);
+  const [snapshot, setSnapshot] = createSignal(session.getSnapshot());
+  const unsubscribe = session.subscribe(() => {
+    setSnapshot(session.getSnapshot());
+  });
+
+  onSettled(() => {
+    return () => {
+      unsubscribe();
+      void session.close();
+    };
+  });
+
+  return (
+    <JazzContext value={{ session, snapshot }}>
+      <Switch fallback={<LoadingFallback />}>
+        <Match when={snapshot().status === "ready" && snapshot().client}>{props.children}</Match>
+        <Match when={snapshot().status === "signed-out"}>
+          <button type="button" onClick={() => void session.createDeviceAccount()}>
+            Continue
+          </button>
+        </Match>
+        <Match when={snapshot().status === "error"}>
+          <div role="alert">{snapshot().error?.message}</div>
+          <button type="button" onClick={() => void session.retry()}>
+            Retry
+          </button>
+        </Match>
+      </Switch>
+    </JazzContext>
+  );
 };
 
 export const useJazzContext = () => {
-  return useContext(JazzContext);
+  const { snapshot } = useContext(JazzContext);
+
+  return () => {
+    const db = snapshot().client?.db;
+
+    if (!db) {
+      throw new Error("Jazz client is not ready");
+    }
+
+    return db;
+  };
 };
 
-// export const useJazzAccount = () => {
-//   const value = useContext(JazzContext);
-//   return createMemo(() => {
-//     const account = value?.account;
-//     if (!account) {
-//       throw new Error("JazzContext not defined");
-//     }
-//     return account;
-//   });
-// };
-
-// export const WithJazz: Component<ParentProps> = (props) => {
-//   const context = useJazzContext();
-//   return <Show when={context.account?.root.$isLoaded}>{props.children}</Show>;
-// };
+export const useJazzSnapshot = () => {
+  return useContext(JazzContext).snapshot;
+};

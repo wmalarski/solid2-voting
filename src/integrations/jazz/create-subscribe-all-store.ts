@@ -1,5 +1,5 @@
-import { QueryBuilder } from "jazz-tools";
-import { Accessor, createEffect, createStore, reconcile } from "solid-js";
+import type { QueryBuilder } from "jazz-tools/client";
+import { type Accessor, createEffect, createStore, reconcile } from "solid-js";
 import { useJazzContext } from "./provider";
 
 export const createSubscribeAllStore = <T extends { id: string }>(
@@ -11,7 +11,7 @@ export const createSubscribeAllStore = <T extends { id: string }>(
 
   createEffect(
     () => ({ db: jazz(), query: query() }),
-    ({ query, db }) => db.subscribeAll(query, (delta) => setCollection(reconcile(delta.all, "id"))),
+    ({ query, db }) => db.subscribe(query, (rows) => setCollection(reconcile(rows, "id"))),
   );
 
   return collection;

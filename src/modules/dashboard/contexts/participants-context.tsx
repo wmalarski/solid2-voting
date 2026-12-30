@@ -9,7 +9,7 @@ import {
 import { useSessionOrThrow } from "~/integrations/jazz/auth-provider";
 import { createSubscribeAllStore } from "~/integrations/jazz/create-subscribe-all-store";
 import { useJazzContext } from "~/integrations/jazz/provider";
-import { app } from "~/integrations/jazz/schema";
+import { app } from "~/integrations/jazz/app";
 import { useBoardContext } from "./board-context";
 
 export const PARTICIPANT_PUSH_INTERVAL_MS = 60_000;
@@ -45,7 +45,7 @@ export const useCurrentParticipant = () => {
   const session = useSessionOrThrow();
 
   return createMemo(() => {
-    const currentUserId = session().user_id;
+    const currentUserId = session().accountId;
     const result = participants.find((participant) => participant.userId === currentUserId);
     if (!result) {
       throw new Error("Participant is not defined");

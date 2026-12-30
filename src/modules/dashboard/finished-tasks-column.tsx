@@ -3,7 +3,7 @@ import { useI18n } from "~/integrations/i18n";
 import { DONE_TASK_STATUS } from "~/integrations/jazz/constants";
 import { createSubscribeAllStore } from "~/integrations/jazz/create-subscribe-all-store";
 import { useJazzContext } from "~/integrations/jazz/provider";
-import { app, ParticipantInstance } from "~/integrations/jazz/schema";
+import { app, ParticipantInstance } from "~/integrations/jazz/app";
 import { Button } from "~/ui/button/button";
 import { ArrowLeftIcon } from "~/ui/icons/arrow-left-icon";
 import { useBoardContext } from "./contexts/board-context";

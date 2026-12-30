@@ -1,0 +1,193 @@
+{
+  "boards": {
+    "columns": [
+      {
+        "column_type": {
+          "type": "Text"
+        },
+        "name": "title",
+        "nullable": false
+      },
+      {
+        "column_type": {
+          "type": "Uuid"
+        },
+        "name": "activeTaskId",
+        "nullable": true,
+        "references": "tasks"
+      },
+      {
+        "column_type": {
+          "type": "Text"
+        },
+        "name": "ownerId",
+        "nullable": false
+      }
+    ],
+    "relations": {
+      "activeTask": {
+        "kind": "forward",
+        "table": "tasks",
+        "column": "activeTaskId"
+      }
+    }
+  },
+  "invites": {
+    "columns": [
+      {
+        "column_type": {
+          "type": "Text"
+        },
+        "name": "hash",
+        "nullable": false
+      },
+      {
+        "column_type": {
+          "type": "Timestamp"
+        },
+        "name": "validTo",
+        "nullable": false
+      },
+      {
+        "column_type": {
+          "type": "Uuid"
+        },
+        "name": "boardId",
+        "nullable": false,
+        "references": "boards"
+      }
+    ],
+    "relations": {
+      "board": {
+        "kind": "forward",
+        "table": "boards",
+        "column": "boardId"
+      }
+    }
+  },
+  "participants": {
+    "columns": [
+      {
+        "column_type": {
+          "type": "Text"
+        },
+        "name": "name",
+        "nullable": false
+      },
+      {
+        "column_type": {
+          "type": "Uuid"
+        },
+        "name": "boardId",
+        "nullable": false,
+        "references": "boards"
+      },
+      {
+        "column_type": {
+          "type": "Timestamp"
+        },
+        "name": "lastActive",
+        "nullable": false
+      },
+      {
+        "column_type": {
+          "type": "Text"
+        },
+        "name": "userId",
+        "nullable": false
+      }
+    ],
+    "relations": {
+      "board": {
+        "kind": "forward",
+        "table": "boards",
+        "column": "boardId"
+      }
+    }
+  },
+  "tasks": {
+    "columns": [
+      {
+        "column_type": {
+          "type": "Text"
+        },
+        "name": "text",
+        "nullable": false
+      },
+      {
+        "column_type": {
+          "type": "Integer"
+        },
+        "name": "estimate",
+        "nullable": true
+      },
+      {
+        "column_type": {
+          "type": "Enum",
+          "variants": ["done", "todo"]
+        },
+        "name": "status",
+        "nullable": false
+      },
+      {
+        "column_type": {
+          "type": "Uuid"
+        },
+        "name": "boardId",
+        "nullable": false,
+        "references": "boards"
+      }
+    ],
+    "relations": {
+      "board": {
+        "kind": "forward",
+        "table": "boards",
+        "column": "boardId"
+      },
+      "votesViaTask": {
+        "kind": "reverse",
+        "table": "votes",
+        "relation": "task"
+      }
+    }
+  },
+  "votes": {
+    "columns": [
+      {
+        "column_type": {
+          "type": "Integer"
+        },
+        "name": "vote",
+        "nullable": false
+      },
+      {
+        "column_type": {
+          "type": "Uuid"
+        },
+        "name": "participantId",
+        "nullable": false,
+        "references": "participants"
+      },
+      {
+        "column_type": {
+          "type": "Uuid"
+        },
+        "name": "taskId",
+        "nullable": false,
+        "references": "tasks"
+      }
+    ],
+    "relations": {
+      "participant": {
+        "kind": "forward",
+        "table": "participants",
+        "column": "participantId"
+      },
+      "task": {
+        "kind": "forward",
+        "table": "tasks",
+        "column": "taskId"
+      }
+    }
+  }
+}
