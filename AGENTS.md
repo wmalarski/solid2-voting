@@ -19,6 +19,7 @@ Checks:
 
 ## Cloudflare
 
+- Migration plan: `documents/jazz-to-durable-objects-migration.md` describes replacing Jazz with Cloudflare Durable Objects step by step.
 - This app deploys as a single Cloudflare Worker via Solid SSR start mode and the Cloudflare Vite plugin. It uses the `cf` CLI 1.0 and typed `cloudflare.config.ts`; do not add Wrangler config files or use Wrangler commands.
 - Installed official Cloudflare skills: `cloudflare`, `cf-cli`, `durable-objects`, `agents-sdk`, `workers-best-practices`, `workers-development`, `frameworks-on-cloudflare`. Load the relevant skill before changing Workers config, bindings, Durable Objects, or streaming code.
 - After changing bindings or configuration in `cloudflare.config.ts`, regenerate Worker types with `pnpm cf-typegen`.
