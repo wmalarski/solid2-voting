@@ -5,10 +5,10 @@ import {
   type Component,
   createSignal,
   createUniqueId,
+  Errored,
   For,
-  Match,
+  Loading,
   Show,
-  Switch,
   useContext,
 } from "solid-js";
 import * as v from "valibot";
@@ -73,32 +73,27 @@ export const BoardsList: Component = () => {
         <CreateBoardDialog />
         <JoinBoardDialog />
       </header>
-      <Show when={boards.state.error}>
-        {(error) => (
+      <Errored
+        fallback={(error, reset) => (
           <Alert color="error">
             <AlertIcon variant="error" />
-            <span>{error()}</span>
-            <Button type="button" size="sm" onClick={() => void boards.refresh()}>
+            <span>{getErrorMessage(error())}</span>
+            <Button type="button" size="sm" onClick={reset}>
               {m.common_retry()}
             </Button>
           </Alert>
         )}
-      </Show>
-      <Switch>
-        <Match when={boards.state.status === "loading" && boards.state.boards.length === 0}>
-          <LoadingFallback />
-        </Match>
-        <Match when={boards.state.status === "ready" && boards.state.boards.length === 0}>
-          <p>{m.boards_empty()}</p>
-        </Match>
-        <Match when={boards.state.boards.length > 0}>
-          <List>
-            <For each={boards.state.boards}>
-              {(board) => <BoardsListItem board={board} currentUserId={sessionUserId()} />}
-            </For>
-          </List>
-        </Match>
-      </Switch>
+      >
+        <Loading fallback={<LoadingFallback />}>
+          <Show when={boards.boards.length > 0} fallback={<p>{m.boards_empty()}</p>}>
+            <List>
+              <For each={boards.boards}>
+                {(board) => <BoardsListItem board={board} currentUserId={sessionUserId()} />}
+              </For>
+            </List>
+          </Show>
+        </Loading>
+      </Errored>
     </div>
   );
 };

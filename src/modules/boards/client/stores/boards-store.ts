@@ -1,5 +1,4 @@
-import { createStore, onSettled, reconcile } from "solid-js";
-import { getErrorMessage, isAbortError } from "~/integrations/api-client";
+import { createStore, onCleanup, reconcile, refresh } from "solid-js";
 import { joinBoardWithInvite } from "~/modules/invites/client/invite-api";
 import type { Board, BoardSummary, CreateBoardCommand, RenameBoardCommand } from "../../contract";
 import { toBoardSummary } from "../../contract";
@@ -10,105 +9,50 @@ import {
   renameBoardRequest,
 } from "../board-api";
 
-type BoardsState = {
-  boards: BoardSummary[];
-  status: "loading" | "ready" | "error";
-  error: string | null;
-};
-
 export function createBoardsStore() {
-  const [state, setState] = createStore<BoardsState>({
-    boards: [],
-    status: "loading",
-    error: null,
-  });
+  let lastBoards: BoardSummary[] = [];
+  let mutationVersion = 0;
 
-  let disposed = false;
-  let activeController: AbortController | null = null;
-  let loadRequestId = 0;
+  const [boards, setBoards] = createStore(
+    async () => {
+      const version = mutationVersion;
+      const controller = new AbortController();
+      onCleanup(() => controller.abort());
 
-  const load = async () => {
-    const requestId = ++loadRequestId;
-    activeController?.abort();
-    const controller = new AbortController();
-    activeController = controller;
-
-    try {
-      const boards = await fetchBoards(controller.signal);
-      if (disposed || requestId !== loadRequestId) {
-        return;
+      const next = await fetchBoards(controller.signal);
+      if (version !== mutationVersion) {
+        return lastBoards;
       }
-      setState((draft) => {
-        reconcile(boards, "id")(draft.boards);
-        draft.status = "ready";
-        draft.error = null;
-      });
-    } catch (error) {
-      if (disposed || requestId !== loadRequestId || isAbortError(error)) {
-        return;
-      }
-      setState((draft) => {
-        draft.status = "error";
-        draft.error = getErrorMessage(error);
-      });
-    } finally {
-      if (activeController === controller) {
-        activeController = null;
-      }
-    }
-  };
-
-  const refresh = async () => {
-    setState((draft) => {
-      draft.status = "loading";
-      draft.error = null;
-    });
-    await load();
-  };
-
-  const invalidateLoad = () => {
-    loadRequestId += 1;
-    activeController?.abort();
-    activeController = null;
-  };
+      lastBoards = next;
+      return next;
+    },
+    [] as BoardSummary[],
+    { key: "id", name: "boards" },
+  );
 
   const upsertBoard = (board: Board) => {
-    invalidateLoad();
+    mutationVersion += 1;
     const summary = toBoardSummary(board);
-    setState((draft) => {
-      const next = draft.boards.filter((candidate) => candidate.id !== summary.id);
-      next.push(summary);
-      reconcile(next, "id")(draft.boards);
-      draft.status = "ready";
-      draft.error = null;
+    const next = lastBoards.filter((candidate) => candidate.id !== summary.id);
+    next.push(summary);
+    lastBoards = next;
+    setBoards((draft) => {
+      reconcile(next, "id")(draft);
     });
   };
 
   const removeBoard = (boardId: string) => {
-    invalidateLoad();
-    setState((draft) => {
-      reconcile(
-        draft.boards.filter((candidate) => candidate.id !== boardId),
-        "id",
-      )(draft.boards);
-      draft.status = "ready";
-      draft.error = null;
+    mutationVersion += 1;
+    const next = lastBoards.filter((candidate) => candidate.id !== boardId);
+    lastBoards = next;
+    setBoards((draft) => {
+      reconcile(next, "id")(draft);
     });
   };
 
-  onSettled(() => {
-    void load();
-    return () => {
-      disposed = true;
-      loadRequestId += 1;
-      activeController?.abort();
-      activeController = null;
-    };
-  });
-
   return {
-    state,
-    refresh,
+    boards,
+    refresh: () => refresh(boards),
     removeBoard,
     createBoard: async (input: CreateBoardCommand): Promise<string> => {
       const result = await createBoardRequest(input);

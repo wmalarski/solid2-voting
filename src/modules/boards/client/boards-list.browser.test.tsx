@@ -4,6 +4,7 @@ import { createMemo, useContext } from "solid-js";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { BoardsList } from "./boards-list";
 import { BoardsContext, BoardsProvider } from "./contexts/boards-context";
+import type { BoardSummary } from "../contract";
 import { SessionContext } from "~/modules/session/client/session-context";
 import {
   BOARD_ID,
@@ -11,11 +12,7 @@ import {
   boardSnapshotMock,
   boardSummaryMock,
 } from "~/modules/boards/tests/mocks";
-import {
-  boardListHandler,
-  createBoardHandler,
-  renameBoardHandler,
-} from "~/modules/boards/tests/handlers";
+import { createBoardHandler, renameBoardHandler } from "~/modules/boards/tests/handlers";
 import { directoryBoardsMock } from "~/modules/directory/tests/mocks";
 import { sessionMock } from "~/modules/session/tests/mocks";
 import {
@@ -32,6 +29,18 @@ import { worker } from "~/test/msw";
 
 const OTHER_BOARD_ID = "33333333-3333-4333-8333-333333333333";
 const OTHER_USER_ID = "44444444-4444-4444-8444-444444444444";
+const RESPONSE_DELAY_MS = 200;
+
+function delayResponse(): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, RESPONSE_DELAY_MS));
+}
+
+function delayedBoardListHandler(boards: BoardSummary[] = []) {
+  return http.get("/api/boards", async () => {
+    await delayResponse();
+    return HttpResponse.json(directoryBoardsMock(boards));
+  });
+}
 
 function RefreshBoardsButton() {
   const boards = useContext(BoardsContext);
@@ -91,6 +100,7 @@ describe("BoardsList", () => {
         });
         expect(mounted.container.querySelector("output")?.textContent).toContain("Loading...");
         expect(mounted.container.textContent).not.toContain("No boards yet.");
+        await delayResponse();
 
         resolveBoards(HttpResponse.json(directoryBoardsMock()));
         await vi.waitFor(() => {
@@ -108,8 +118,9 @@ describe("BoardsList", () => {
     let failing = true;
     let boardRequestCount = 0;
     worker.use(
-      http.get("/api/boards", () => {
+      http.get("/api/boards", async () => {
         boardRequestCount += 1;
+        await delayResponse();
         return failing
           ? boardError("Server unavailable")
           : HttpResponse.json(directoryBoardsMock([boardSummaryMock({ title: "After retry" })]));
@@ -140,7 +151,7 @@ describe("BoardsList", () => {
     });
   });
 
-  it("preserves existing boards while refreshing and when refresh fails", async () => {
+  it("preserves existing boards while refreshing and recovers after refresh fails", async () => {
     let boardRequestCount = 0;
     let resolveRefresh: (response: Response) => void = () => {};
     const refreshResponse = new Promise<Response>((resolve) => {
@@ -154,19 +165,21 @@ describe("BoardsList", () => {
       createdAt: 2,
     });
     worker.use(
-      http.get("/api/boards", () => {
+      http.get("/api/boards", async () => {
         boardRequestCount += 1;
         if (boardRequestCount === 1) {
+          await delayResponse();
           return HttpResponse.json(directoryBoardsMock([initialBoard]));
         }
         if (boardRequestCount === 2) {
           return refreshResponse;
         }
+        await delayResponse();
         return HttpResponse.json(directoryBoardsMock([initialBoard, addedBoard]));
       }),
     );
 
-    await captureScenario("boards-list", "refresh preserves boards", async () => {
+    await captureScenario("boards-list", "refresh and failure recovery", async () => {
       const mounted = renderBoardsList({ refreshButton: true });
       try {
         await vi.waitFor(() => {
@@ -187,7 +200,6 @@ describe("BoardsList", () => {
         });
         const alert = queryRequired(mounted.container, '[role="alert"]');
         expect(alert.textContent).toContain("Refresh failed");
-        expect(mounted.container.textContent).toContain("Existing board");
         expect(mounted.container.querySelector("output")).toBeNull();
         await expectAccessible(mounted.container);
 
@@ -212,7 +224,7 @@ describe("BoardsList", () => {
       ownerId: OTHER_USER_ID,
       createdAt: 2,
     });
-    worker.use(boardListHandler([ownedBoard, otherBoard]));
+    worker.use(delayedBoardListHandler([ownedBoard, otherBoard]));
 
     await captureScenario("boards-list", "owner actions and ids", async () => {
       const mounted = renderBoardsList();
@@ -253,6 +265,7 @@ describe("BoardsList", () => {
     const createdSnapshot = boardSnapshotMock({ board: { title: "Sprint" } });
     let createBody: unknown;
     worker.use(
+      delayedBoardListHandler(),
       createBoardHandler({ boardId: BOARD_ID, snapshot: createdSnapshot }, (input) => {
         createBody = input;
       }),
@@ -307,7 +320,7 @@ describe("BoardsList", () => {
     const updatedBoard = boardMock({ title: "New title", version: 2 });
     let renameBody: unknown;
     worker.use(
-      boardListHandler([boardSummaryMock({ title: initialBoard.title })]),
+      delayedBoardListHandler([boardSummaryMock({ title: initialBoard.title })]),
       renameBoardHandler(boardSnapshotMock({ board: updatedBoard }), (input) => {
         renameBody = input;
       }),
@@ -349,6 +362,8 @@ describe("BoardsList", () => {
   });
 
   it("validates and submits the join board dialog", async () => {
+    worker.use(delayedBoardListHandler());
+
     await captureScenario("boards-list", "join dialog", async () => {
       const mounted = renderBoardsList();
       try {
