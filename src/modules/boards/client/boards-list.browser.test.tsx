@@ -1,9 +1,9 @@
 import { createRouter, memoryHistory, type RouteSectionProps } from "@solidjs/router";
 import { http, HttpResponse } from "msw";
-import { createMemo } from "solid-js";
+import { createMemo, useContext } from "solid-js";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { BoardsList } from "./boards-list";
-import { BoardsProvider } from "./contexts/boards-context";
+import { BoardsContext, BoardsProvider } from "./contexts/boards-context";
 import { SessionContext } from "~/modules/session/client/session-context";
 import {
   BOARD_ID,
@@ -33,13 +33,26 @@ import { worker } from "~/test/msw";
 const OTHER_BOARD_ID = "33333333-3333-4333-8333-333333333333";
 const OTHER_USER_ID = "44444444-4444-4444-8444-444444444444";
 
-function renderBoardsList() {
+function RefreshBoardsButton() {
+  const boards = useContext(BoardsContext);
+
+  return (
+    <button type="button" onClick={() => void boards.refresh()}>
+      Refresh boards
+    </button>
+  );
+}
+
+function renderBoardsList(options: { refreshButton?: boolean } = {}) {
   const history = memoryHistory("/");
   function Layout(props: RouteSectionProps) {
     const userId = createMemo(() => sessionMock().userId, { name: "testSessionUserId" });
     return (
       <SessionContext value={userId}>
-        <BoardsProvider>{props.children}</BoardsProvider>
+        <BoardsProvider>
+          {options.refreshButton ? <RefreshBoardsButton /> : null}
+          {props.children}
+        </BoardsProvider>
       </SessionContext>
     );
   }
@@ -121,6 +134,70 @@ describe("BoardsList", () => {
         });
         expect(mounted.container.textContent).not.toContain("Server unavailable");
         expect(boardRequestCount).toBe(2);
+      } finally {
+        mounted.dispose();
+      }
+    });
+  });
+
+  it("preserves existing boards while refreshing and when refresh fails", async () => {
+    let boardRequestCount = 0;
+    let resolveRefresh: (response: Response) => void = () => {};
+    const refreshResponse = new Promise<Response>((resolve) => {
+      resolveRefresh = resolve;
+    });
+    const initialBoard = boardSummaryMock({ title: "Existing board" });
+    const addedBoard = boardSummaryMock({
+      id: OTHER_BOARD_ID,
+      title: "Added board",
+      ownerId: OTHER_USER_ID,
+      createdAt: 2,
+    });
+    worker.use(
+      http.get("/api/boards", () => {
+        boardRequestCount += 1;
+        if (boardRequestCount === 1) {
+          return HttpResponse.json(directoryBoardsMock([initialBoard]));
+        }
+        if (boardRequestCount === 2) {
+          return refreshResponse;
+        }
+        return HttpResponse.json(directoryBoardsMock([initialBoard, addedBoard]));
+      }),
+    );
+
+    await captureScenario("boards-list", "refresh preserves boards", async () => {
+      const mounted = renderBoardsList({ refreshButton: true });
+      try {
+        await vi.waitFor(() => {
+          expect(mounted.container.textContent).toContain("Existing board");
+        });
+
+        findButton(mounted.container, "Refresh boards").click();
+        await vi.waitFor(() => {
+          expect(boardRequestCount).toBe(2);
+        });
+        expect(mounted.container.textContent).toContain("Existing board");
+        expect(mounted.container.querySelector("output")).toBeNull();
+        expect(mounted.container.textContent).not.toContain("No boards yet.");
+
+        resolveRefresh(boardError("Refresh failed"));
+        await vi.waitFor(() => {
+          expect(mounted.container.textContent).toContain("Refresh failed");
+        });
+        const alert = queryRequired(mounted.container, '[role="alert"]');
+        expect(alert.textContent).toContain("Refresh failed");
+        expect(mounted.container.textContent).toContain("Existing board");
+        expect(mounted.container.querySelector("output")).toBeNull();
+        await expectAccessible(mounted.container);
+
+        findButton(alert, "Retry").click();
+        await vi.waitFor(() => {
+          expect(mounted.container.textContent).toContain("Added board");
+        });
+        expect(mounted.container.textContent).toContain("Existing board");
+        expect(mounted.container.textContent).not.toContain("Refresh failed");
+        expect(boardRequestCount).toBe(3);
       } finally {
         mounted.dispose();
       }

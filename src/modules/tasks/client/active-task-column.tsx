@@ -209,6 +209,10 @@ const MoveToReadyDialog: Component = () => {
   const [saving, setSaving] = createSignal(false);
   const [error, setError] = createSignal<string | null>(null);
 
+  const resetDialog = () => {
+    setError(null);
+  };
+
   const onSave = async () => {
     if (saving()) {
       return;
@@ -238,6 +242,7 @@ const MoveToReadyDialog: Component = () => {
         dialogId={dialogId}
         error={error() ?? undefined}
         isLoading={saving()}
+        onClose={resetDialog}
         onSave={() => void onSave()}
         title={m.tasks_forms_move_to_ready()}
         submitColor="warning"
@@ -280,6 +285,10 @@ const ResetDialog: Component = () => {
   const [saving, setSaving] = createSignal(false);
   const [error, setError] = createSignal<string | null>(null);
 
+  const resetDialog = () => {
+    setError(null);
+  };
+
   const onSave = async () => {
     if (saving()) {
       return;
@@ -313,6 +322,7 @@ const ResetDialog: Component = () => {
         dialogId={dialogId}
         error={error() ?? undefined}
         isLoading={saving()}
+        onClose={resetDialog}
         onSave={() => void onSave()}
         title={m.tasks_forms_reset_votes()}
         submitColor="warning"
@@ -332,6 +342,14 @@ const MoveToFinishedDialog: Component = () => {
   const [issues, setIssues] = createSignal<FormIssues>();
   const [apiError, setApiError] = createSignal<string | null>(null);
   const [submitting, setSubmitting] = createSignal(false);
+
+  let formElement: HTMLFormElement | undefined;
+
+  const resetDialog = () => {
+    setIssues(undefined);
+    setApiError(null);
+    formElement?.reset();
+  };
 
   const onSubmit: ComponentProps<"form">["onSubmit"] = async (event) => {
     event.preventDefault();
@@ -376,11 +394,17 @@ const MoveToFinishedDialog: Component = () => {
         {m.tasks_forms_move_to_done()}
         <ArrowRightIcon class="size-4" />
       </DialogTrigger>
-      <Dialog id={dialogId}>
+      <Dialog id={dialogId} onClose={resetDialog}>
         <DialogBox>
           <DialogTitle>{m.tasks_forms_move_to_done()}</DialogTitle>
           <DialogDescription>{m.tasks_forms_move_to_done_description()}</DialogDescription>
-          <form id={formId} onSubmit={onSubmit}>
+          <form
+            id={formId}
+            ref={(element) => {
+              formElement = element;
+            }}
+            onSubmit={onSubmit}
+          >
             <Fieldset>
               <FormError message={issues()?.error ?? apiError() ?? undefined} />
               <TaskEstimateInput issues={issues()} />

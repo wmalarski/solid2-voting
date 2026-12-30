@@ -6,7 +6,7 @@ export const ParticipantsPresenceBar: Component = () => {
   const participants = useContext(ParticipantsContext);
 
   return (
-    <div class="flex flex-wrap gap-2 px-4">
+    <div class="flex flex-wrap gap-2 px-4" aria-live="polite">
       <For each={participants()}>
         {(participant) => (
           <span class={["badge", { "badge-success": participant.online }]}>

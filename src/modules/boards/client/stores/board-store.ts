@@ -86,6 +86,8 @@ export function createBoardStore(boardId: () => string, onDeleted?: (boardId: st
 
   const [retryKey, setRetryKey] = createSignal(0);
   let disposed = false;
+  // Synchronous guard: reactive state writes are only committed on flush.
+  let actionInFlight = false;
 
   const readyTasks = createProjection<Task[]>(() => {
     const activeTaskId = state.board?.activeTaskId ?? null;
@@ -322,6 +324,10 @@ export function createBoardStore(boardId: () => string, onDeleted?: (boardId: st
     if (disposed || state.status !== "connected") {
       return { ok: false, error: m.error_board_not_connected() };
     }
+    if (actionInFlight) {
+      return { ok: false, error: m.error_action_in_progress() };
+    }
+    actionInFlight = true;
     setState((draft) => {
       draft.pendingActions += 1;
       draft.actionError = null;
@@ -339,6 +345,7 @@ export function createBoardStore(boardId: () => string, onDeleted?: (boardId: st
       }
       return { ok: false, error: message };
     } finally {
+      actionInFlight = false;
       if (!disposed) {
         setState((draft) => {
           draft.pendingActions = Math.max(0, draft.pendingActions - 1);

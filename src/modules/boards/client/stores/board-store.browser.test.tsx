@@ -1,8 +1,14 @@
+import { HttpResponse } from "msw";
 import { createRoot, flush } from "solid-js";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { m } from "~/paraglide/messages.js";
 import type { BoardSnapshot } from "../../contract";
 import { BOARD_ID, boardSnapshotMock } from "~/modules/boards/tests/mocks";
-import { boardSocketHandler, getBoardHandler } from "~/modules/boards/tests/handlers";
+import {
+  boardActionsHandler,
+  boardSocketHandler,
+  getBoardHandler,
+} from "~/modules/boards/tests/handlers";
 import { participantMock } from "~/modules/participants/tests/mocks";
 import { taskMock } from "~/modules/tasks/tests/mocks";
 import { worker } from "~/test/msw";
@@ -86,6 +92,50 @@ describe("createBoardStore", () => {
       await vi.waitFor(() => {
         expect(store.state.participants[0]?.online).toBe(true);
       });
+    } finally {
+      dispose();
+    }
+  });
+
+  it("rejects overlapping actions while an action is pending", async () => {
+    setupBoardServer(makeSnapshot(1));
+    let resolveAction: (response: Response) => void = () => {};
+    const actionResponse = new Promise<Response>((resolve) => {
+      resolveAction = resolve;
+    });
+    const actions: unknown[] = [];
+    worker.use(
+      boardActionsHandler(BOARD_ID, (action) => {
+        actions.push(action);
+        return actionResponse;
+      }),
+    );
+
+    let dispose = () => {};
+    const store = createRoot((rootDispose) => {
+      dispose = rootDispose;
+      return createBoardStore(() => BOARD_ID);
+    });
+
+    try {
+      await vi.waitFor(() => {
+        expect(store.state.status).toBe("connected");
+      });
+
+      const first = store.addTasks(["Task one"]);
+      const second = await store.addTasks(["Task two"]);
+      expect(second).toEqual({ ok: false, error: m.error_action_in_progress() });
+      flush();
+      expect(store.state.pendingActions).toBe(1);
+      await vi.waitFor(() => {
+        expect(actions).toEqual([{ type: "addTasks", texts: ["Task one"] }]);
+      });
+
+      resolveAction(HttpResponse.json(makeSnapshot(2)));
+      const firstResult = await first;
+      expect(firstResult.ok).toBe(true);
+      flush();
+      expect(store.state.pendingActions).toBe(0);
     } finally {
       dispose();
     }

@@ -10,6 +10,7 @@ import {
   Show,
   Switch,
 } from "solid-js";
+import * as v from "valibot";
 import { m } from "~/paraglide/messages.js";
 import { getLocale } from "~/paraglide/runtime.js";
 import { getErrorMessage, isAbortError } from "~/integrations/api-client";
@@ -19,7 +20,7 @@ import {
   fetchBoardInvites,
   revokeBoardInvite,
 } from "~/modules/invites/client/invite-api";
-import type { Invite } from "~/modules/invites/contract";
+import { createInviteCommandSchema, type Invite } from "~/modules/invites/contract";
 import { Alert, AlertIcon } from "~/ui/alert/alert";
 import { Button } from "~/ui/button/button";
 import {
@@ -78,6 +79,7 @@ export const BoardInviteDialog: Component<InviteDialogProps> = (props) => {
   let loadController: AbortController | null = null;
   let loadRequestId = 0;
   let createController: AbortController | null = null;
+  let createRequestId = 0;
   const revokeControllers = new Map<string, AbortController>();
 
   const setRevoking = (inviteId: string, revoking: boolean) => {
@@ -96,6 +98,10 @@ export const BoardInviteDialog: Component<InviteDialogProps> = (props) => {
     loadRequestId += 1;
     loadController?.abort();
     loadController = null;
+    createRequestId += 1;
+    createController?.abort();
+    createController = null;
+    setSubmitting(false);
     setLoading(false);
     setInvites([]);
     setListError(null);
@@ -162,26 +168,21 @@ export const BoardInviteDialog: Component<InviteDialogProps> = (props) => {
 
     setFormError(null);
 
-    let maxUses: number | null = null;
-    if (maxUsesRaw.length > 0) {
-      const parsedMaxUses = Number(maxUsesRaw);
-      if (!Number.isInteger(parsedMaxUses) || parsedMaxUses < 1 || parsedMaxUses > 100_000) {
-        setFormError(m.invites_max_uses_invalid());
-        return;
-      }
-      maxUses = parsedMaxUses;
+    const parsed = v.safeParse(createInviteCommandSchema, {
+      maxUses: maxUsesRaw === "" ? null : Number(maxUsesRaw),
+      validTo: expiresRaw === "" ? null : Date.parse(expiresRaw),
+    });
+    if (!parsed.success) {
+      setFormError(parsed.issues[0]?.message ?? m.validation_invalid());
+      return;
+    }
+    const { maxUses = null, validTo = null } = parsed.output;
+    if (validTo !== null && validTo <= Date.now()) {
+      setFormError(m.invites_expires_at_invalid());
+      return;
     }
 
-    let validTo: number | null = null;
-    if (expiresRaw.length > 0) {
-      const parsedExpiry = Date.parse(expiresRaw);
-      if (!Number.isFinite(parsedExpiry) || parsedExpiry <= Date.now()) {
-        setFormError(m.invites_expires_at_invalid());
-        return;
-      }
-      validTo = parsedExpiry;
-    }
-
+    const requestId = ++createRequestId;
     const controller = new AbortController();
     createController?.abort();
     createController = controller;
@@ -192,7 +193,7 @@ export const BoardInviteDialog: Component<InviteDialogProps> = (props) => {
         { maxUses, validTo },
         controller.signal,
       );
-      if (disposed) {
+      if (disposed || requestId !== createRequestId) {
         return;
       }
       const url = `${window.location.origin}${buildInviteJoinPath(props.boardId, result.secret)}`;
@@ -202,7 +203,7 @@ export const BoardInviteDialog: Component<InviteDialogProps> = (props) => {
       setInvites((current) => [result.invite, ...current]);
       form.reset();
     } catch (error) {
-      if (disposed || isAbortError(error)) {
+      if (disposed || requestId !== createRequestId || isAbortError(error)) {
         return;
       }
       setFormError(getErrorMessage(error));
@@ -210,7 +211,7 @@ export const BoardInviteDialog: Component<InviteDialogProps> = (props) => {
       if (createController === controller) {
         createController = null;
       }
-      if (!disposed) {
+      if (!disposed && requestId === createRequestId) {
         setSubmitting(false);
       }
     }
@@ -375,6 +376,8 @@ type InviteListItemProps = {
   onRevoke: () => void;
 };
 
+const MAX_TIMEOUT_DELAY = 2_147_483_647;
+
 const InviteListItem: Component<InviteListItemProps> = (props) => {
   const [now, setNow] = createSignal(Date.now());
 
@@ -388,8 +391,7 @@ const InviteListItem: Component<InviteListItemProps> = (props) => {
       let stopped = false;
 
       const schedule = () => {
-        const remaining = validTo - Date.now();
-        const delay = remaining <= 0 ? 0 : Math.min(remaining, 60_000);
+        const delay = Math.min(Math.max(validTo - Date.now(), 0), MAX_TIMEOUT_DELAY);
         timeout = window.setTimeout(() => {
           if (stopped) {
             return;

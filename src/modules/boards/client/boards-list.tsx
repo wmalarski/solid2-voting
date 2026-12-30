@@ -109,16 +109,29 @@ type BoardsListItemProps = {
 };
 
 const BoardsListItem: Component<BoardsListItemProps> = (props) => {
+  const navigate = useNavigate();
   const isOwner = () => props.board.ownerId === props.currentUserId;
+  const boardPath = () => `/boards/${encodeURIComponent(props.board.id)}`;
+  const onOpenClick: ComponentProps<"a">["onClick"] = (event) => {
+    if (
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.shiftKey
+    ) {
+      return;
+    }
+    event.preventDefault();
+    navigate(boardPath());
+  };
 
   return (
     <ListRow>
       <span>{props.board.title}</span>
       <div class="flex items-center gap-2">
-        <a
-          href={`/boards/${encodeURIComponent(props.board.id)}`}
-          class="btn btn-primary flex items-center gap-1"
-        >
+        <a href={boardPath()} class="btn btn-primary flex items-center gap-1" onClick={onOpenClick}>
           {m.common_open()}
         </a>
         <Show when={isOwner()}>

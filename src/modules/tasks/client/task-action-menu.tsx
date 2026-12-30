@@ -92,6 +92,10 @@ const DeleteTaskDialog: Component<DeleteTaskDialogProps> = (props) => {
   const [deleting, setDeleting] = createSignal(false);
   const [error, setError] = createSignal<string | null>(null);
 
+  const resetDialog = () => {
+    setError(null);
+  };
+
   const onSave = async () => {
     if (deleting()) {
       return;
@@ -116,6 +120,7 @@ const DeleteTaskDialog: Component<DeleteTaskDialogProps> = (props) => {
       dialogId={props.dialogId}
       error={error() ?? undefined}
       isLoading={deleting()}
+      onClose={resetDialog}
       onSave={() => void onSave()}
       title={m.tasks_forms_delete()}
       submitColor="warning"
@@ -137,6 +142,14 @@ const UpdateTaskDialog: Component<UpdateTaskDialogProps> = (props) => {
   const [issues, setIssues] = createSignal<FormIssues>();
   const [apiError, setApiError] = createSignal<string | null>(null);
   const [submitting, setSubmitting] = createSignal(false);
+
+  let formElement: HTMLFormElement | undefined;
+
+  const resetDialog = () => {
+    setIssues(undefined);
+    setApiError(null);
+    formElement?.reset();
+  };
 
   const onSubmit: ComponentProps<"form">["onSubmit"] = async (event) => {
     event.preventDefault();
@@ -172,11 +185,17 @@ const UpdateTaskDialog: Component<UpdateTaskDialogProps> = (props) => {
   };
 
   return (
-    <Dialog id={props.dialogId}>
+    <Dialog id={props.dialogId} onClose={resetDialog}>
       <DialogBox>
         <DialogTitle>{m.tasks_forms_update()}</DialogTitle>
         <DialogDescription>{m.tasks_forms_update_description()}</DialogDescription>
-        <form id={formId} onSubmit={onSubmit}>
+        <form
+          id={formId}
+          ref={(element) => {
+            formElement = element;
+          }}
+          onSubmit={onSubmit}
+        >
           <Fieldset>
             <FormError message={issues()?.error ?? apiError() ?? undefined} />
             <TaskTextInput initialValue={props.task.text} issues={issues()} />

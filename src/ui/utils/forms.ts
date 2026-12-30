@@ -7,16 +7,20 @@ export type FormIssues = {
   success: false;
 };
 
+// Forms are currently flat, so each field is addressed by the first path segment.
 const getIssueKey = (issue: v.BaseIssue<unknown>): string => {
   const firstPathItem = issue.path?.[0];
   return firstPathItem === undefined ? "global" : String(firstPathItem.key);
 };
 
 export const parseFormValidationError = (issues: v.BaseIssue<unknown>[]): FormIssues => {
-  return {
-    errors: Object.fromEntries(issues.map((issue) => [getIssueKey(issue), issue.message])),
-    success: false,
-  };
+  const errors: Record<string, string> = {};
+  for (const issue of issues) {
+    const key = getIssueKey(issue);
+    const existing = errors[key];
+    errors[key] = existing ? `${existing} ${issue.message}` : issue.message;
+  }
+  return { errors, success: false };
 };
 
 export const getFormString = (formData: FormData, key: string): string => {

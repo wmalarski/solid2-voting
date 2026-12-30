@@ -66,7 +66,14 @@ export function createBoardsStore() {
     await load();
   };
 
+  const invalidateLoad = () => {
+    loadRequestId += 1;
+    activeController?.abort();
+    activeController = null;
+  };
+
   const upsertBoard = (board: Board) => {
+    invalidateLoad();
     const summary = toBoardSummary(board);
     setState((draft) => {
       const next = draft.boards.filter((candidate) => candidate.id !== summary.id);
@@ -78,6 +85,7 @@ export function createBoardsStore() {
   };
 
   const removeBoard = (boardId: string) => {
+    invalidateLoad();
     setState((draft) => {
       reconcile(
         draft.boards.filter((candidate) => candidate.id !== boardId),

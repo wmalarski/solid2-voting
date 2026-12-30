@@ -89,6 +89,14 @@ const InsertTasksDialog: Component = () => {
   const [apiError, setApiError] = createSignal<string | null>(null);
   const [submitting, setSubmitting] = createSignal(false);
 
+  let formElement: HTMLFormElement | undefined;
+
+  const resetDialog = () => {
+    setIssues(undefined);
+    setApiError(null);
+    formElement?.reset();
+  };
+
   const onSubmit: ComponentProps<"form">["onSubmit"] = async (event) => {
     event.preventDefault();
     if (submitting()) {
@@ -128,11 +136,17 @@ const InsertTasksDialog: Component = () => {
         <PlusIcon class="size-4" />
         {m.tasks_forms_add()}
       </DialogTrigger>
-      <Dialog id={dialogId}>
+      <Dialog id={dialogId} onClose={resetDialog}>
         <DialogBox>
           <DialogTitle>{m.tasks_forms_add()}</DialogTitle>
           <DialogDescription>{m.tasks_forms_add_description()}</DialogDescription>
-          <form id={formId} onSubmit={onSubmit}>
+          <form
+            id={formId}
+            ref={(element) => {
+              formElement = element;
+            }}
+            onSubmit={onSubmit}
+          >
             <Fieldset>
               <FormError message={issues()?.error ?? apiError() ?? undefined} />
               <BoardTasksTextarea issues={issues()} />

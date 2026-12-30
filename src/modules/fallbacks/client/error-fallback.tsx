@@ -1,4 +1,5 @@
 import { type Accessor, type Component, createEffect } from "solid-js";
+import { getErrorMessage } from "~/integrations/api-client";
 import { m } from "~/paraglide/messages.js";
 import { Button } from "~/ui/button/button";
 import { Card, CardBody } from "~/ui/card/card";
@@ -28,9 +29,7 @@ const ErrorFallbackContent: Component<ErrorFallbackProps> = (props) => {
             <h2 class={cardTitleRecipe()}>{m.error_title()}</h2>
           </header>
           <span class="text-center">
-            {/* oxlint-disable-next-line unicorn/no-abusive-eslint-disable */}
-            {/* oxlint-disable-next-line typescript/no-unsafe-member-access typescript/no-unsafe-type-assertion typescript/no-unsafe-assignment no-explicit-any */}
-            {m.error_description({ message: (props.error() as any)?.message })}
+            {m.error_description({ message: getErrorMessage(props.error()) })}
           </span>
           <Button onClick={props.reset}>{m.error_reload()}</Button>
         </CardBody>

@@ -1,7 +1,7 @@
 {
   "$schema": "https://inlang.com/schema/inlang-message-format",
   "app_noscript": "You need to enable JavaScript to run this app.",
-  "app_title": "Solid App",
+  "app_title": "Voting Boards",
   "board_fields_tasks": "Tasks",
   "board_fields_title": "Title",
   "board_fields_username": "Username",
@@ -32,6 +32,7 @@
   "common_update": "Update",
   "connection_connecting": "Connecting...",
   "connection_reconnecting": "Connection lost. Reconnecting...",
+  "error_action_in_progress": "Another action is still in progress",
   "error_board_not_connected": "The board is not connected",
   "error_description": "Something went wrong: {message}",
   "error_invalid_response": "Unexpected response from server",
