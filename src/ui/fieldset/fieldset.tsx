@@ -1,6 +1,6 @@
 import type { Component } from "solid-js";
 import type { ComponentVariantProps } from "../utils/types";
-import { fieldsetLabelRecipe, fieldsetLegendRecipe, fieldsetRecipe } from "./fieldset.recipe";
+import { fieldsetLabelRecipe, fieldsetRecipe } from "./fieldset.recipe";
 
 type FieldsetProps = ComponentVariantProps<"fieldset", typeof fieldsetRecipe>;
 
@@ -15,10 +15,4 @@ export const FieldsetLabel: Component<FieldsetLabelProps> = (props) => {
     // oxlint-disable-next-line label-has-associated-control
     <label {...props} class={fieldsetLabelRecipe({ class: props.class })} />
   );
-};
-
-type FieldsetLegendProps = ComponentVariantProps<"legend", typeof fieldsetLegendRecipe>;
-
-export const FieldsetLegend: Component<FieldsetLegendProps> = (props) => {
-  return <legend {...props} class={fieldsetLegendRecipe({ class: props.class })} />;
 };

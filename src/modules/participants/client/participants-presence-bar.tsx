@@ -1,9 +1,9 @@
-import { type Component, For } from "solid-js";
+import { type Component, For, useContext } from "solid-js";
 import { m } from "~/paraglide/messages.js";
-import { useParticipantsContext } from "./contexts/participants-context";
+import { ParticipantsContext } from "./contexts/participants-context";
 
 export const ParticipantsPresenceBar: Component = () => {
-  const participants = useParticipantsContext();
+  const participants = useContext(ParticipantsContext);
 
   return (
     <div class="flex flex-wrap gap-2 px-4">

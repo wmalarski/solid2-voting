@@ -1,8 +1,8 @@
 import type { ComponentProps } from "@solidjs/web";
-import { type Component, createSignal, createUniqueId } from "solid-js";
+import { type Component, createSignal, createUniqueId, useContext } from "solid-js";
 import * as v from "valibot";
 import { m } from "~/paraglide/messages.js";
-import { useBoardStore } from "~/modules/boards/client/contexts/board-context";
+import { BoardStoreContext } from "~/modules/boards/client/contexts/board-context";
 import { AlertDialog } from "~/ui/alert-dialog/alert-dialog";
 import { Button } from "~/ui/button/button";
 import {
@@ -88,7 +88,7 @@ type DeleteTaskDialogProps = {
 };
 
 const DeleteTaskDialog: Component<DeleteTaskDialogProps> = (props) => {
-  const store = useBoardStore();
+  const store = useContext(BoardStoreContext);
   const [deleting, setDeleting] = createSignal(false);
   const [error, setError] = createSignal<string | null>(null);
 
@@ -130,7 +130,7 @@ type UpdateTaskDialogProps = {
 };
 
 const UpdateTaskDialog: Component<UpdateTaskDialogProps> = (props) => {
-  const store = useBoardStore();
+  const store = useContext(BoardStoreContext);
 
   const formId = createUniqueId();
 

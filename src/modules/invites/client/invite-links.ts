@@ -1,4 +1,5 @@
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+import { BOARD_ID_PATTERN } from "~/modules/boards/contract";
+
 const JOIN_PATH_PATTERN = /^\/join\/([^/]+)\/([^/]+)\/?$/;
 const HTTP_URL_PATTERN = /^https?:\/\//i;
 
@@ -38,7 +39,7 @@ export function parseInviteInput(input: string): InviteTarget | null {
   if (joinMatch) {
     const boardId = decodePathPart(joinMatch[1] ?? "");
     const secret = decodePathPart(joinMatch[2] ?? "");
-    if (boardId && secret && UUID_PATTERN.test(boardId)) {
+    if (boardId && secret && BOARD_ID_PATTERN.test(boardId)) {
       return { boardId, secret };
     }
     return null;
@@ -50,7 +51,7 @@ export function parseInviteInput(input: string): InviteTarget | null {
   }
   const boardId = trimmed.slice(0, separator);
   const secret = trimmed.slice(separator + 1);
-  if (!UUID_PATTERN.test(boardId) || secret.length === 0) {
+  if (!BOARD_ID_PATTERN.test(boardId) || secret.length === 0) {
     return null;
   }
   return { boardId, secret };

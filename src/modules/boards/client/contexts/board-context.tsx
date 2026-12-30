@@ -13,7 +13,7 @@ import { Button } from "~/ui/button/button";
 import { Alert, AlertIcon } from "~/ui/alert/alert";
 import { LoadingFallback } from "~/modules/fallbacks/client/loading-fallback";
 import { createBoardStore } from "../stores/board-store";
-import { useBoardsContext } from "./boards-context";
+import { BoardsContext } from "./boards-context";
 import type { Board } from "../../contract";
 
 const createBoardContext = (boardId: () => string, onDeleted: (boardId: string) => void) => {
@@ -23,15 +23,15 @@ const createBoardContext = (boardId: () => string, onDeleted: (boardId: string) 
   return { store, board };
 };
 
-const BoardStoreContext = createContext<ReturnType<typeof createBoardContext>["store"]>();
-const BoardContext = createContext<ReturnType<typeof createBoardContext>["board"]>();
+export const BoardStoreContext = createContext<ReturnType<typeof createBoardContext>["store"]>();
+export const BoardContext = createContext<ReturnType<typeof createBoardContext>["board"]>();
 
 type BoardProviderProps = ParentProps<{
   boardId: string;
 }>;
 
 export const BoardProvider: Component<BoardProviderProps> = (props) => {
-  const boards = useBoardsContext();
+  const boards = useContext(BoardsContext);
   const value = createBoardContext(
     () => props.boardId,
     (deletedBoardId) => {
@@ -41,7 +41,7 @@ export const BoardProvider: Component<BoardProviderProps> = (props) => {
 
   return (
     <BoardStoreContext value={value.store}>
-      <Switch>
+      <Switch fallback={<LoadingFallback />}>
         <Match when={value.store.state.status === "error"}>
           <BoardLoadError />
         </Match>
@@ -51,9 +51,6 @@ export const BoardProvider: Component<BoardProviderProps> = (props) => {
         <Match when={value.store.state.board}>
           <BoardContext value={value.board}>{props.children}</BoardContext>
         </Match>
-        <Match when={true}>
-          <LoadingFallback />
-        </Match>
       </Switch>
     </BoardStoreContext>
   );
@@ -61,7 +58,7 @@ export const BoardProvider: Component<BoardProviderProps> = (props) => {
 
 const BoardLoadError: Component = () => {
   const navigate = useNavigate();
-  const store = useBoardStore();
+  const store = useContext(BoardStoreContext);
 
   const message = () => {
     const code = store.state.errorCode;
@@ -106,12 +103,4 @@ const BoardDeleted: Component = () => {
       </Button>
     </div>
   );
-};
-
-export const useBoardStore = () => {
-  return useContext(BoardStoreContext);
-};
-
-export const useBoardContext = () => {
-  return useContext(BoardContext);
 };

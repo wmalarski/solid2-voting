@@ -4,8 +4,5 @@
   "paths": {
     "~/*": ["./src/*"]
   },
-  "ignoreDependencies": ["@solidjs/diagnostics", "axe-core"],
-  "ignoreIssues": {
-    "src/ui/**": ["files", "exports", "types"]
-  }
+  "ignoreDependencies": ["@solidjs/diagnostics", "axe-core"]
 }

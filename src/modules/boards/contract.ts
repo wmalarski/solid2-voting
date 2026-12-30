@@ -9,6 +9,8 @@ import {
 import { taskSchema, taskTextSchema, taskTextsSchema, type Task } from "../tasks/contract";
 import { fibonacciValueSchema, voteSchema, type Vote } from "../votes/contract";
 
+export const BOARD_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export type Board = {
   id: string;
   title: string;

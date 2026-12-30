@@ -1,13 +1,21 @@
 import type { ComponentProps } from "@solidjs/web";
 import { decode } from "decode-formdata";
-import { type Component, createMemo, createSignal, createUniqueId, For, Show } from "solid-js";
+import {
+  type Component,
+  createMemo,
+  createSignal,
+  createUniqueId,
+  For,
+  Show,
+  useContext,
+} from "solid-js";
 import * as v from "valibot";
 import { m } from "~/paraglide/messages.js";
-import { useBoardContext, useBoardStore } from "~/modules/boards/client/contexts/board-context";
+import { BoardContext, BoardStoreContext } from "~/modules/boards/client/contexts/board-context";
 import type { Participant } from "~/modules/participants/contract";
 import {
+  ParticipantsContext,
   useCurrentParticipant,
-  useParticipantsContext,
 } from "~/modules/participants/client/contexts/participants-context";
 import { DONE_TASK_STATUS, type Task } from "~/modules/tasks/contract";
 import {
@@ -38,7 +46,7 @@ import { RotateCwIcon } from "~/ui/icons/rotate-cw-icon";
 import { Input } from "~/ui/input/input";
 import { ToggleButton, ToggleButtonGroup } from "~/ui/toggle-button/toggle-button";
 import { type FormIssues, getInvalidProps, parseFormValidationError } from "~/ui/utils/forms";
-import { ActiveTaskProvider, useActiveTaskContext } from "./contexts/active-task-context";
+import { ActiveTaskContext, ActiveTaskProvider } from "./contexts/active-task-context";
 import { TaskActionMenu } from "./task-action-menu";
 import {
   VoteColumn,
@@ -48,7 +56,7 @@ import {
 } from "~/modules/votes/client/vote-list-primitives";
 
 export const ActiveTaskColumn: Component = () => {
-  const board = useBoardContext();
+  const board = useContext(BoardContext);
 
   return (
     <div class="flex flex-col gap-4">
@@ -69,14 +77,14 @@ export const ActiveTaskColumn: Component = () => {
 };
 
 const ActiveTaskTaskActionMenu: Component = () => {
-  const activeTask = useActiveTaskContext();
+  const activeTask = useContext(ActiveTaskContext);
 
   return <TaskActionMenu task={activeTask()} />;
 };
 
 const VotingForm: Component = () => {
-  const store = useBoardStore();
-  const activeTask = useActiveTaskContext();
+  const store = useContext(BoardStoreContext);
+  const activeTask = useContext(ActiveTaskContext);
   const participant = useCurrentParticipant();
 
   const [pendingVote, setPendingVote] = createSignal<FibonacciValue | null>(null);
@@ -141,9 +149,9 @@ const VotingForm: Component = () => {
 };
 
 const ParticipantsList: Component = () => {
-  const store = useBoardStore();
-  const participants = useParticipantsContext();
-  const activeTask = useActiveTaskContext();
+  const store = useContext(BoardStoreContext);
+  const participants = useContext(ParticipantsContext);
+  const activeTask = useContext(ActiveTaskContext);
 
   const votesByParticipant = createMemo(
     () => {
@@ -194,8 +202,8 @@ const ParticipantsListItem: Component<ParticipantsListItemProps> = (props) => {
 };
 
 const MoveToReadyDialog: Component = () => {
-  const store = useBoardStore();
-  const activeTask = useActiveTaskContext();
+  const store = useContext(BoardStoreContext);
+  const activeTask = useContext(ActiveTaskContext);
   const dialogId = createUniqueId();
 
   const [saving, setSaving] = createSignal(false);
@@ -240,7 +248,7 @@ const MoveToReadyDialog: Component = () => {
 };
 
 const ShowOrResetButton: Component = () => {
-  const activeTask = useActiveTaskContext();
+  const activeTask = useContext(ActiveTaskContext);
 
   return (
     <Show when={activeTask().status === DONE_TASK_STATUS} fallback={<ShowVotesButton />}>
@@ -250,8 +258,8 @@ const ShowOrResetButton: Component = () => {
 };
 
 const ShowVotesButton: Component = () => {
-  const store = useBoardStore();
-  const activeTask = useActiveTaskContext();
+  const store = useContext(BoardStoreContext);
+  const activeTask = useContext(ActiveTaskContext);
 
   const onShowClick = () => {
     void store.markTaskDone(activeTask().id);
@@ -265,8 +273,8 @@ const ShowVotesButton: Component = () => {
 };
 
 const ResetDialog: Component = () => {
-  const store = useBoardStore();
-  const activeTask = useActiveTaskContext();
+  const store = useContext(BoardStoreContext);
+  const activeTask = useContext(ActiveTaskContext);
   const dialogId = createUniqueId();
 
   const [saving, setSaving] = createSignal(false);
@@ -315,8 +323,8 @@ const ResetDialog: Component = () => {
 };
 
 const MoveToFinishedDialog: Component = () => {
-  const store = useBoardStore();
-  const activeTask = useActiveTaskContext();
+  const store = useContext(BoardStoreContext);
+  const activeTask = useContext(ActiveTaskContext);
 
   const formId = createUniqueId();
   const dialogId = createUniqueId();

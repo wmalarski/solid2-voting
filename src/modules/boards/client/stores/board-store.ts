@@ -26,6 +26,7 @@ import { fetchBoard, performBoardAction } from "../board-api";
 const RECONNECT_BASE_MS = 500;
 const RECONNECT_MAX_MS = 10_000;
 const MAX_RECONNECT_EXPONENT = 5;
+const EMPTY_VOTES: Vote[] = [];
 
 type ConnectionStatus =
   | "loading"
@@ -99,6 +100,22 @@ export function createBoardStore(boardId: () => string, onDeleted?: (boardId: st
       (task) => task.status === DONE_TASK_STATUS && task.id !== activeTaskId,
     );
   }, []);
+
+  const votesByTask = createMemo(
+    () => {
+      const grouped = new Map<string, Vote[]>();
+      for (const vote of state.votes) {
+        const taskVotes = grouped.get(vote.taskId);
+        if (taskVotes) {
+          taskVotes.push(vote);
+        } else {
+          grouped.set(vote.taskId, [vote]);
+        }
+      }
+      return grouped;
+    },
+    { name: "votesByTask" },
+  );
 
   const activeTask = createMemo<Task | null>(
     () => {
@@ -337,7 +354,7 @@ export function createBoardStore(boardId: () => string, onDeleted?: (boardId: st
     activeTask,
     canMutate,
     reload,
-    votesForTask: (taskId: string): Vote[] => state.votes.filter((vote) => vote.taskId === taskId),
+    votesForTask: (taskId: string): Vote[] => votesByTask().get(taskId) ?? EMPTY_VOTES,
     addTasks: (texts: string[]) => runAction({ type: "addTasks", texts }),
     updateTask: (taskId: string, text: string) =>
       runAction({ type: "updateTask", taskId, patch: { text } }),

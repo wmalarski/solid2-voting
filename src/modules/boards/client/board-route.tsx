@@ -1,5 +1,5 @@
 import { useNavigate, useParams } from "@solidjs/router";
-import { type Component, Errored, Show } from "solid-js";
+import { type Component, Errored, Show, useContext } from "solid-js";
 import { m } from "~/paraglide/messages.js";
 import { ActiveTaskColumn } from "~/modules/tasks/client/active-task-column";
 import { FinishedTasksColumn } from "~/modules/tasks/client/finished-tasks-column";
@@ -10,7 +10,7 @@ import { ParticipantsPresenceBar } from "~/modules/participants/client/participa
 import { ReadyTasksColumn } from "~/modules/tasks/client/ready-tasks-column";
 import { Alert, AlertIcon } from "~/ui/alert/alert";
 import { Button } from "~/ui/button/button";
-import { BoardProvider, useBoardContext, useBoardStore } from "./contexts/board-context";
+import { BoardContext, BoardProvider, BoardStoreContext } from "./contexts/board-context";
 
 export const BoardRoute: Component = () => {
   const params = useParams<{ boardId: string }>();
@@ -32,8 +32,8 @@ export const BoardRoute: Component = () => {
 
 const TasksGrid: Component = () => {
   const navigate = useNavigate();
-  const board = useBoardContext();
-  const store = useBoardStore();
+  const board = useContext(BoardContext);
+  const store = useContext(BoardStoreContext);
 
   const connectionMessage = () => {
     switch (store.state.status) {

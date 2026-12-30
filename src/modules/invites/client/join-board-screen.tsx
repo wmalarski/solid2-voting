@@ -11,12 +11,13 @@ import {
   Match,
   onCleanup,
   Switch,
+  useContext,
 } from "solid-js";
 import * as v from "valibot";
 import { m } from "~/paraglide/messages.js";
 import { ApiError, getErrorMessage, isAbortError } from "~/integrations/api-client";
 import { BoardUsernameInput } from "~/modules/boards/client/board-fields";
-import { useBoardsContext } from "~/modules/boards/client/contexts/boards-context";
+import { BoardsContext } from "~/modules/boards/client/contexts/boards-context";
 import { participantNameSchema } from "~/modules/participants/contract";
 import { ErrorFallback } from "~/modules/fallbacks/client/error-fallback";
 import { LoadingFallback } from "~/modules/fallbacks/client/loading-fallback";
@@ -119,7 +120,7 @@ type JoinBoardFormProps = {
 };
 
 const JoinBoardForm: Component<JoinBoardFormProps> = (props) => {
-  const boards = useBoardsContext();
+  const boards = useContext(BoardsContext);
   const navigate = useNavigate();
   const formId = createUniqueId();
 

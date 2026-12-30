@@ -6,7 +6,6 @@ import {
   Loading,
   type ParentProps,
   Show,
-  useContext,
 } from "solid-js";
 import * as v from "valibot";
 import { apiRequest } from "~/integrations/api-client";
@@ -27,7 +26,7 @@ const createSession = () => {
   );
 };
 
-const SessionContext = createContext<ReturnType<typeof createSession>>();
+export const SessionContext = createContext<ReturnType<typeof createSession>>();
 
 export const SessionProvider: Component<ParentProps> = (props) => {
   const userId = createSession();
@@ -41,8 +40,4 @@ export const SessionProvider: Component<ParentProps> = (props) => {
       </Loading>
     </Errored>
   );
-};
-
-export const useSession = () => {
-  return useContext(SessionContext);
 };

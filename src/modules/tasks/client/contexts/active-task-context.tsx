@@ -8,13 +8,13 @@ import {
 } from "solid-js";
 import { m } from "~/paraglide/messages.js";
 import { Alert, AlertIcon } from "~/ui/alert/alert";
-import { useBoardStore } from "~/modules/boards/client/contexts/board-context";
+import { BoardStoreContext } from "~/modules/boards/client/contexts/board-context";
 import type { Task } from "../../contract";
 
-const ActiveTaskContext = createContext<Accessor<Task>>();
+export const ActiveTaskContext = createContext<Accessor<Task>>();
 
 export const ActiveTaskProvider: Component<ParentProps> = (props) => {
-  const store = useBoardStore();
+  const store = useContext(BoardStoreContext);
 
   return (
     <Show
@@ -29,8 +29,4 @@ export const ActiveTaskProvider: Component<ParentProps> = (props) => {
       {(task) => <ActiveTaskContext value={task}>{props.children}</ActiveTaskContext>}
     </Show>
   );
-};
-
-export const useActiveTaskContext = () => {
-  return useContext(ActiveTaskContext);
 };

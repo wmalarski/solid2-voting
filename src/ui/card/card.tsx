@@ -1,13 +1,8 @@
-import { type ComponentProps, dynamic, type ValidComponent } from "@solidjs/web";
+import type { ComponentProps } from "@solidjs/web";
 import { type Component, omit } from "solid-js";
 import { cn } from "tailwind-variants";
 import type { ComponentVariantProps } from "../utils/types";
-import {
-  cardActionsRecipe,
-  cardDescriptionRecipe,
-  cardRecipe,
-  cardTitleRecipe,
-} from "./card.recipe";
+import { cardRecipe } from "./card.recipe";
 
 export type CardProps = ComponentVariantProps<"div", typeof cardRecipe>;
 
@@ -28,40 +23,8 @@ export const Card: Component<CardProps> = (props) => {
   );
 };
 
-export type CardTitleProps<T extends ValidComponent> = ComponentProps<T> & {
-  component: T | null | undefined | false;
-};
-
-export const CardTitle = <T extends ValidComponent>(props: CardTitleProps<T>) => {
-  const Title = dynamic(() => props.component);
-  const withoutComponent = omit(props, "component", "class");
-  return <Title {...withoutComponent} class={cardTitleRecipe({ class: props.class })} />;
-};
-
-export type CardDescriptionProps = ComponentVariantProps<"span", typeof cardDescriptionRecipe>;
-
-export const CardDescription: Component<CardDescriptionProps> = (props) => {
-  return <span {...props} class={cardDescriptionRecipe({ class: props.class })} />;
-};
-
 export type CardBodyProps = ComponentProps<"div">;
 
 export const CardBody: Component<CardBodyProps> = (props) => {
   return <div {...props} class={cn("card-body", props.class)} />;
-};
-
-export type CardActionsProps = ComponentVariantProps<"div", typeof cardActionsRecipe>;
-
-export const CardActions: Component<CardActionsProps> = (props) => {
-  const withoutVariants = omit(props, "justify");
-
-  return (
-    <div
-      {...withoutVariants}
-      class={cardActionsRecipe({
-        class: props.class,
-        justify: props.justify,
-      })}
-    />
-  );
 };

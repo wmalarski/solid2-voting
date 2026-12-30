@@ -1,9 +1,9 @@
 import type { ComponentProps } from "@solidjs/web";
 import { decode } from "decode-formdata";
-import { type Component, createSignal, createUniqueId, For } from "solid-js";
+import { type Component, createSignal, createUniqueId, For, useContext } from "solid-js";
 import * as v from "valibot";
 import { m } from "~/paraglide/messages.js";
-import { useBoardContext, useBoardStore } from "~/modules/boards/client/contexts/board-context";
+import { BoardContext, BoardStoreContext } from "~/modules/boards/client/contexts/board-context";
 import { Button } from "~/ui/button/button";
 import {
   closeDialog,
@@ -34,7 +34,7 @@ import {
 } from "./task-list-primitives";
 
 export const ReadyTasksColumn: Component = () => {
-  const store = useBoardStore();
+  const store = useContext(BoardStoreContext);
 
   return (
     <div>
@@ -51,8 +51,8 @@ type ReadyTaskListItemProps = {
 };
 
 const ReadyTaskListItem: Component<ReadyTaskListItemProps> = (props) => {
-  const store = useBoardStore();
-  const board = useBoardContext();
+  const store = useContext(BoardStoreContext);
+  const board = useContext(BoardContext);
 
   const onVoteClick = () => {
     void store.setActiveTask(props.task.id);
@@ -80,7 +80,7 @@ const ReadyTaskListItem: Component<ReadyTaskListItemProps> = (props) => {
 };
 
 const InsertTasksDialog: Component = () => {
-  const store = useBoardStore();
+  const store = useContext(BoardStoreContext);
 
   const formId = createUniqueId();
   const dialogId = createUniqueId();

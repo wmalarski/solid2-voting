@@ -1,8 +1,8 @@
-import { type Component, createMemo, For, Show } from "solid-js";
+import { type Component, createMemo, For, Show, useContext } from "solid-js";
 import { m } from "~/paraglide/messages.js";
-import { useBoardContext, useBoardStore } from "~/modules/boards/client/contexts/board-context";
+import { BoardContext, BoardStoreContext } from "~/modules/boards/client/contexts/board-context";
 import type { Participant } from "~/modules/participants/contract";
-import { useParticipantsContext } from "~/modules/participants/client/contexts/participants-context";
+import { ParticipantsContext } from "~/modules/participants/client/contexts/participants-context";
 import type { Vote } from "~/modules/votes/contract";
 import { Button } from "~/ui/button/button";
 import { ArrowLeftIcon } from "~/ui/icons/arrow-left-icon";
@@ -24,8 +24,8 @@ import {
 } from "~/modules/votes/client/vote-list-primitives";
 
 export const FinishedTasksColumn: Component = () => {
-  const store = useBoardStore();
-  const participants = useParticipantsContext();
+  const store = useContext(BoardStoreContext);
+  const participants = useContext(ParticipantsContext);
 
   const participantsMap = createMemo(
     () => {
@@ -55,8 +55,8 @@ type FinishedTaskListItemProps = {
 };
 
 const FinishedTaskListItem: Component<FinishedTaskListItemProps> = (props) => {
-  const store = useBoardStore();
-  const board = useBoardContext();
+  const store = useContext(BoardStoreContext);
+  const board = useContext(BoardContext);
   const taskVotes = createMemo(() => store.votesForTask(props.task.id), {
     name: "taskVotes",
   });

@@ -335,14 +335,8 @@ export const BoardInviteDialog: Component<InviteDialogProps> = (props) => {
           </form>
 
           <h4 class="text-lg font-semibold">{m.invites_list_title()}</h4>
-          <Switch>
-            <Match when={loading()}>
-              <LoadingSpinner />
-            </Match>
-            <Match when={invites().length === 0}>
-              <p>{m.invites_none()}</p>
-            </Match>
-            <Match when={true}>
+          <Switch
+            fallback={
               <List>
                 <For each={invites()}>
                   {(invite) => (
@@ -354,6 +348,13 @@ export const BoardInviteDialog: Component<InviteDialogProps> = (props) => {
                   )}
                 </For>
               </List>
+            }
+          >
+            <Match when={loading()}>
+              <LoadingSpinner />
+            </Match>
+            <Match when={invites().length === 0}>
+              <p>{m.invites_none()}</p>
             </Match>
           </Switch>
           <FormError message={listError() ?? undefined} />

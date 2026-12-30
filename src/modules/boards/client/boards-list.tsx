@@ -1,13 +1,22 @@
 import type { ComponentProps } from "@solidjs/web";
 import { useNavigate } from "@solidjs/router";
 import { decode } from "decode-formdata";
-import { type Component, createSignal, createUniqueId, For, Match, Show, Switch } from "solid-js";
+import {
+  type Component,
+  createSignal,
+  createUniqueId,
+  For,
+  Match,
+  Show,
+  Switch,
+  useContext,
+} from "solid-js";
 import * as v from "valibot";
 import { m } from "~/paraglide/messages.js";
 import { getErrorMessage } from "~/integrations/api-client";
 import { buildInviteJoinPath, parseInviteInput } from "~/modules/invites/client/invite-links";
 import { participantNameSchema } from "~/modules/participants/contract";
-import { useSession } from "~/modules/session/client/session-context";
+import { SessionContext } from "~/modules/session/client/session-context";
 import { Alert, AlertIcon } from "~/ui/alert/alert";
 import { AlertDialog } from "~/ui/alert-dialog/alert-dialog";
 import { Button } from "~/ui/button/button";
@@ -40,7 +49,7 @@ import {
   BoardUsernameInput,
 } from "./board-fields";
 import { BoardInviteDialog } from "./board-invite-dialog";
-import { useBoardsContext } from "./contexts/boards-context";
+import { BoardsContext } from "./contexts/boards-context";
 import { boardTitleSchema, type BoardSummary } from "../contract";
 
 function resetBoardFormDialog(
@@ -54,8 +63,8 @@ function resetBoardFormDialog(
 }
 
 export const BoardsList: Component = () => {
-  const boards = useBoardsContext();
-  const sessionUserId = useSession();
+  const boards = useContext(BoardsContext);
+  const sessionUserId = useContext(SessionContext);
 
   return (
     <div class="flex flex-col gap-4 p-4">
@@ -123,7 +132,7 @@ const BoardsListItem: Component<BoardsListItemProps> = (props) => {
 };
 
 const CreateBoardDialog: Component = () => {
-  const boards = useBoardsContext();
+  const boards = useContext(BoardsContext);
   const navigate = useNavigate();
 
   const formId = createUniqueId();
@@ -315,7 +324,7 @@ type DeleteBoardDialogProps = {
 };
 
 const DeleteBoardDialog: Component<DeleteBoardDialogProps> = (props) => {
-  const boards = useBoardsContext();
+  const boards = useContext(BoardsContext);
 
   const dialogId = createUniqueId();
   const [deleting, setDeleting] = createSignal(false);
@@ -373,7 +382,7 @@ type UpdateBoardDialogProps = {
 };
 
 const UpdateBoardDialog: Component<UpdateBoardDialogProps> = (props) => {
-  const boards = useBoardsContext();
+  const boards = useContext(BoardsContext);
 
   const formId = createUniqueId();
   const dialogId = createUniqueId();
