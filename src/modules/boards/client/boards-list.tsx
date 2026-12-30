@@ -38,6 +38,7 @@ import { PencilIcon } from "~/ui/icons/pencil-icon";
 import { PlusIcon } from "~/ui/icons/plus-icon";
 import { TrashIcon } from "~/ui/icons/trash-icon";
 import { Input } from "~/ui/input/input";
+import { ButtonLink } from "~/ui/button-link/button-link";
 import { List, ListRow } from "~/ui/list/list";
 import { LoadingFallback } from "~/modules/fallbacks/client/loading-fallback";
 import { type FormIssues, parseFormValidationError, transformFormData } from "~/ui/utils/forms";
@@ -125,9 +126,9 @@ const BoardsListItem: Component<BoardsListItemProps> = (props) => {
     <ListRow>
       <span>{props.board.title}</span>
       <div class="flex items-center gap-2">
-        <a href={boardPath()} class="btn btn-primary flex items-center gap-1" onClick={onOpenClick}>
+        <ButtonLink href={boardPath()} color="primary" onClick={onOpenClick}>
           {m.common_open()}
-        </a>
+        </ButtonLink>
         <Show when={isOwner()}>
           <BoardInviteDialog boardId={props.board.id} />
           <UpdateBoardDialog board={props.board} />
