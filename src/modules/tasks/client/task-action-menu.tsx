@@ -42,7 +42,12 @@ export const TaskActionMenu: Component<TaskActionMenuProps> = (props) => {
   const deleteDialogId = createUniqueId();
   const updateDialogId = createUniqueId();
 
+  let menuElement: HTMLUListElement | undefined;
+
   const onMenuClickFactory = (dialogId: string) => () => {
+    if (menuElement?.matches(":popover-open")) {
+      menuElement.hidePopover();
+    }
     openDialog(dialogId);
   };
 
@@ -57,7 +62,13 @@ export const TaskActionMenu: Component<TaskActionMenuProps> = (props) => {
       >
         <EllipsisIcon />
       </DropdownTrigger>
-      <DropdownMenu anchorName={anchorName} id={popoverTarget}>
+      <DropdownMenu
+        ref={(element) => {
+          menuElement = element;
+        }}
+        anchorName={anchorName}
+        id={popoverTarget}
+      >
         <MenuItem onClick={onMenuClickFactory(updateDialogId)}>
           <span>{m.common_update()}</span>
         </MenuItem>

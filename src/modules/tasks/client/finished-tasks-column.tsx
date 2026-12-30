@@ -81,7 +81,7 @@ const FinishedTaskListItem: Component<FinishedTaskListItemProps> = (props) => {
       <TaskRowFooter>
         <Button
           onClick={onRetakeClick}
-          disabled={Boolean(board().activeTaskId) || !store.canMutate()}
+          disabled={Boolean(board()?.activeTaskId) || !store.canMutate()}
           type="button"
         >
           <ArrowLeftIcon class="size-4" />

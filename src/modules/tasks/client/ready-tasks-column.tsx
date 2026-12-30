@@ -68,7 +68,7 @@ const ReadyTaskListItem: Component<ReadyTaskListItemProps> = (props) => {
       <TaskRowFooter>
         <Button
           onClick={onVoteClick}
-          disabled={Boolean(board().activeTaskId) || !store.canMutate()}
+          disabled={Boolean(board()?.activeTaskId) || !store.canMutate()}
           type="button"
         >
           {m.tasks_voting_vote()}

@@ -34,15 +34,17 @@ export const Dropdown: Component<DropdownProps> = (props) => {
 export type DropdownMenuProps = ComponentVariantProps<
   "ul",
   typeof dropdownMenuRecipe,
-  { anchorName: string; id: string }
+  { anchorName: string; id: string; ref?: (element: HTMLUListElement) => void }
 >;
 
 export const DropdownMenu: Component<DropdownMenuProps> = (props) => {
-  const withoutVariants = omit(props, "anchorName", ...variantsList);
+  const withoutVariants = omit(props, "anchorName", "ref", ...variantsList);
 
   return (
     <ul
       {...withoutVariants}
+      role="menu"
+      ref={props.ref}
       style={{ "position-anchor": `--${props.anchorName}` } as JSX.CSSProperties}
       popover
       class={dropdownMenuRecipe({
@@ -68,6 +70,7 @@ export const DropdownTrigger: Component<DropdownTriggerProps> = (props) => {
   return (
     <Button
       {...withoutCustom}
+      aria-haspopup="menu"
       style={{ "anchor-name": `--${props.anchorName}` } as JSX.CSSProperties}
     />
   );

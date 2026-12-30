@@ -52,7 +52,7 @@ export const ActiveTaskColumn: Component = () => {
 
   return (
     <div class="flex flex-col gap-4">
-      <Show when={board().activeTaskId} keyed>
+      <Show when={board()?.activeTaskId} keyed>
         <ActiveTaskProvider>
           <ActiveTaskTaskActionMenu />
           <VotingForm />
@@ -84,10 +84,13 @@ const VotingForm: Component = () => {
 
   const userVote = createMemo<Vote | undefined>(
     () => {
+      const currentParticipant = participant();
+      if (!currentParticipant) {
+        return undefined;
+      }
       const taskId = activeTask().id;
-      const participantId = participant().id;
       return store.state.votes.find(
-        (vote) => vote.taskId === taskId && vote.participantId === participantId,
+        (vote) => vote.taskId === taskId && vote.participantId === currentParticipant.id,
       );
     },
     { name: "userVote" },
@@ -117,21 +120,23 @@ const VotingForm: Component = () => {
   };
 
   return (
-    <form onChange={onChange}>
-      <ToggleButtonGroup>
-        <For each={FIBONACCI_SEQUENCE}>
-          {(value) => (
-            <ToggleButton
-              checked={selectedVote() === value}
-              disabled={!store.canMutate()}
-              value={value}
-              name="vote"
-              aria-label={String(value)}
-            />
-          )}
-        </For>
-      </ToggleButtonGroup>
-    </form>
+    <Show when={participant()} fallback={<p>{m.participants_current_missing()}</p>}>
+      <form onChange={onChange}>
+        <ToggleButtonGroup>
+          <For each={FIBONACCI_SEQUENCE}>
+            {(value) => (
+              <ToggleButton
+                checked={selectedVote() === value}
+                disabled={!store.canMutate()}
+                value={value}
+                name="vote"
+                aria-label={String(value)}
+              />
+            )}
+          </For>
+        </ToggleButtonGroup>
+      </form>
+    </Show>
   );
 };
 

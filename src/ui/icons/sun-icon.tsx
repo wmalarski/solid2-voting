@@ -13,6 +13,7 @@ export const SunIcon: Component<ComponentProps<"svg">> = (props) => {
       stroke-width="2"
       stroke-linecap="round"
       stroke-linejoin="round"
+      aria-hidden="true"
       {...props}
     >
       <circle cx="12" cy="12" r="4" />

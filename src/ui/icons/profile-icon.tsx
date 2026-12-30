@@ -13,6 +13,7 @@ export const ProfileIcon: Component<ComponentProps<"svg">> = (props) => {
       stroke-width="2"
       stroke-linecap="round"
       stroke-linejoin="round"
+      aria-hidden="true"
       {...props}
     >
       <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />

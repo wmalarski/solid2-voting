@@ -13,6 +13,7 @@ export const HandIcon: Component<ComponentProps<"svg">> = (props) => {
       stroke-width="2"
       stroke-linecap="round"
       stroke-linejoin="round"
+      aria-hidden="true"
       {...props}
     >
       <path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2" />

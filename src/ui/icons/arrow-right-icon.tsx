@@ -13,6 +13,7 @@ export const ArrowRightIcon: Component<ComponentProps<"svg">> = (props) => {
       stroke-width="2"
       stroke-linecap="round"
       stroke-linejoin="round"
+      aria-hidden="true"
       {...props}
     >
       <path d="M5 12h14" />

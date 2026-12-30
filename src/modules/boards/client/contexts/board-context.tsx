@@ -18,16 +18,7 @@ import type { Board } from "../../contract";
 
 const createBoardContext = (boardId: () => string, onDeleted: (boardId: string) => void) => {
   const store = createBoardStore(boardId, onDeleted);
-  const board = createMemo<Board>(
-    () => {
-      const current = store.state.board;
-      if (!current) {
-        throw new Error("Board is not defined");
-      }
-      return current;
-    },
-    { name: "board" },
-  );
+  const board = createMemo<Board | null>(() => store.state.board, { name: "board" });
 
   return { store, board };
 };

@@ -13,6 +13,7 @@ export const TrashIcon: Component<ComponentProps<"svg">> = (props) => {
       stroke-width="2"
       stroke-linecap="round"
       stroke-linejoin="round"
+      aria-hidden="true"
       {...props}
     >
       <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />

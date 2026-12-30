@@ -13,6 +13,7 @@ export const ChevronLeftIcon: Component<ComponentProps<"svg">> = (props) => {
       stroke-width="2"
       stroke-linecap="round"
       stroke-linejoin="round"
+      aria-hidden="true"
       {...props}
     >
       <path d="m15 18-6-6 6-6" />

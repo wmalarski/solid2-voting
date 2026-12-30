@@ -32,14 +32,10 @@ export const useCurrentParticipant = () => {
   const participants = useParticipantsContext();
   const userId = useSession();
 
-  return createMemo(
+  return createMemo<Participant | null>(
     () => {
       const currentUserId = userId();
-      const result = participants().find((participant) => participant.userId === currentUserId);
-      if (!result) {
-        throw new Error("Participant is not defined");
-      }
-      return result;
+      return participants().find((participant) => participant.userId === currentUserId) ?? null;
     },
     { name: "currentParticipant" },
   );

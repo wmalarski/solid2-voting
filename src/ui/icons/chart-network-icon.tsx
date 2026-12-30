@@ -13,6 +13,7 @@ export const ChartNetworkIcon: Component<ComponentProps<"svg">> = (props) => {
       stroke-width="2"
       stroke-linecap="round"
       stroke-linejoin="round"
+      aria-hidden="true"
       {...props}
     >
       <path d="m13.11 7.664 1.78 2.672" />

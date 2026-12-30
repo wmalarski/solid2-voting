@@ -13,6 +13,7 @@ export const SquareIcon: Component<ComponentProps<"svg">> = (props) => {
       stroke-width="2"
       stroke-linecap="round"
       stroke-linejoin="round"
+      aria-hidden="true"
       {...props}
     >
       <rect width="18" height="18" x="3" y="3" rx="2" />

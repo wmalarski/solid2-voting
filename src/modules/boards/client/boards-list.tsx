@@ -59,6 +59,7 @@ export const BoardsList: Component = () => {
 
   return (
     <div class="flex flex-col gap-4 p-4">
+      <h1 class="text-2xl font-semibold">{m.boards_title()}</h1>
       <header class="flex gap-2">
         <CreateBoardDialog />
         <JoinBoardDialog />

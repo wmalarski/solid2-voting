@@ -1,28 +1,34 @@
-import { type Component, createContext, createMemo, type ParentProps, useContext } from "solid-js";
+import {
+  type Accessor,
+  type Component,
+  createContext,
+  type ParentProps,
+  Show,
+  useContext,
+} from "solid-js";
+import { m } from "~/paraglide/messages.js";
+import { Alert, AlertIcon } from "~/ui/alert/alert";
 import { useBoardStore } from "~/modules/boards/client/contexts/board-context";
 import type { Task } from "../../contract";
 
-const createActiveTaskContext = () => {
-  const store = useBoardStore();
-
-  return createMemo<Task>(
-    () => {
-      const task = store.activeTask();
-      if (!task) {
-        throw new Error("Active task is not defined");
-      }
-      return task;
-    },
-    { name: "activeTask" },
-  );
-};
-
-const ActiveTaskContext = createContext<ReturnType<typeof createActiveTaskContext>>();
+const ActiveTaskContext = createContext<Accessor<Task>>();
 
 export const ActiveTaskProvider: Component<ParentProps> = (props) => {
-  const value = createActiveTaskContext();
+  const store = useBoardStore();
 
-  return <ActiveTaskContext value={value}>{props.children}</ActiveTaskContext>;
+  return (
+    <Show
+      when={store.activeTask()}
+      fallback={
+        <Alert color="error" class="mx-4">
+          <AlertIcon variant="error" />
+          <span>{m.tasks_active_missing()}</span>
+        </Alert>
+      }
+    >
+      {(task) => <ActiveTaskContext value={task}>{props.children}</ActiveTaskContext>}
+    </Show>
+  );
 };
 
 export const useActiveTaskContext = () => {
