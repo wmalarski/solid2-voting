@@ -49,14 +49,14 @@ Jazz is isolated under `src/integrations/jazz/`:
 
 Components call Jazz directly (`useJazzContext().transaction/insert/update/delete`) in:
 
-- `src/modules/dashboard/boards-list.tsx`
-- `src/modules/dashboard/ready-tasks-column.tsx`
-- `src/modules/dashboard/active-task-column.tsx`
-- `src/modules/dashboard/finished-tasks-column.tsx`
-- `src/modules/dashboard/task-action-menu.tsx`
-- `src/modules/dashboard/contexts/participants-context.tsx`
-- `src/modules/dashboard/contexts/board-context.tsx`
-- `src/modules/dashboard/contexts/active-task-context.tsx`
+- `src/modules/boards/client/boards-list.tsx`
+- `src/modules/tasks/client/ready-tasks-column.tsx`
+- `src/modules/tasks/client/active-task-column.tsx`
+- `src/modules/tasks/client/finished-tasks-column.tsx`
+- `src/modules/tasks/client/task-action-menu.tsx`
+- `src/modules/participants/client/contexts/participants-context.tsx`
+- `src/modules/boards/client/contexts/board-context.tsx`
+- `src/modules/tasks/client/contexts/active-task-context.tsx`
 
 Build/config references to remove later:
 

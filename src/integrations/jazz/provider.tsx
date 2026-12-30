@@ -16,7 +16,7 @@ import {
   Switch,
   useContext,
 } from "solid-js";
-import { LoadingFallback } from "~/modules/fallbacks/loading-fallback";
+import { LoadingFallback } from "~/modules/fallbacks/client/loading-fallback";
 
 const config: JazzClientConfig = {
   serverUrl: null,

@@ -1,7 +1,7 @@
 import { clientOnly } from "@solidjs/web";
 import { Errored, Loading } from "solid-js";
-import { ErrorFallback } from "./modules/fallbacks/error-fallback";
-import { LoadingFallback } from "./modules/fallbacks/loading-fallback";
+import { ErrorFallback } from "./modules/fallbacks/client/error-fallback";
+import { LoadingFallback } from "./modules/fallbacks/client/loading-fallback";
 import "./index.css";
 
 // `import.meta.env.SSR` is folded at build time so the client-only Jazz graph

@@ -1,6 +1,6 @@
 import handler from "virtual:solid-ssr-handler";
-import { Board } from "../modules/boards/board";
-import { Directory } from "../modules/directory/directory";
+import { Board } from "../modules/boards/worker/board";
+import { Directory } from "../modules/directory/worker/directory";
 import { handleApiRequest } from "./api";
 
 export { Board, Directory };

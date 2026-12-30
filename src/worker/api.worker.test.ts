@@ -1,8 +1,8 @@
 import { evictDurableObject, runInDurableObject } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vite-plus/test";
-import type { BoardSnapshot, BoardSummary } from "../modules/boards/board-types";
-import type { InviteCreated } from "../modules/invites/invite";
+import type { BoardSnapshot, BoardSummary } from "../modules/boards/contract";
+import type { InviteCreated } from "../modules/invites/contract";
 
 const BASE = "http://example.com";
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

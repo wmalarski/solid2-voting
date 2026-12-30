@@ -1,6 +1,6 @@
 import { DomainError, statusForErrorCode } from "../integrations/errors";
-import { handleBoardRoute, handleBoardsCollection } from "../modules/boards/board-api";
-import { handleInviteRoute } from "../modules/invites/invite-api";
+import { handleBoardRoute, handleBoardsCollection } from "../modules/boards/worker/board-api";
+import { handleInviteRoute } from "../modules/invites/worker/invite-api";
 import { jsonError, jsonOk, methodNotAllowed, notFound } from "./http";
 import {
   createSessionCookie,
