@@ -1,0 +1,107 @@
+import { createStore, onSettled, reconcile } from "solid-js";
+import { getErrorMessage } from "~/integrations/api-client";
+import { joinBoardWithInvite } from "~/modules/invites/client/invite-api";
+import type { Board, BoardSummary, CreateBoardCommand, RenameBoardCommand } from "../../contract";
+import { toBoardSummary } from "../../contract";
+import {
+  createBoardRequest,
+  deleteBoardRequest,
+  fetchBoards,
+  renameBoardRequest,
+} from "../board-api";
+
+type BoardsState = {
+  boards: BoardSummary[];
+  status: "loading" | "ready" | "error";
+  error: string | null;
+};
+
+export function createBoardsStore() {
+  const [state, setState] = createStore<BoardsState>({
+    boards: [],
+    status: "loading",
+    error: null,
+  });
+
+  let disposed = false;
+
+  const load = async () => {
+    try {
+      const boards = await fetchBoards();
+      if (disposed) {
+        return;
+      }
+      setState((draft) => {
+        reconcile(boards, "id")(draft.boards);
+        draft.status = "ready";
+        draft.error = null;
+      });
+    } catch (error) {
+      if (disposed) {
+        return;
+      }
+      setState((draft) => {
+        draft.status = "error";
+        draft.error = getErrorMessage(error);
+      });
+    }
+  };
+
+  const refresh = async () => {
+    setState((draft) => {
+      draft.status = "loading";
+      draft.error = null;
+    });
+    await load();
+  };
+
+  const upsertBoard = (board: Board) => {
+    const summary = toBoardSummary(board);
+    setState((draft) => {
+      const next = draft.boards.filter((candidate) => candidate.id !== summary.id);
+      next.push(summary);
+      reconcile(next, "id")(draft.boards);
+      draft.status = "ready";
+      draft.error = null;
+    });
+  };
+
+  const removeBoard = (boardId: string) => {
+    setState((draft) => {
+      reconcile(
+        draft.boards.filter((candidate) => candidate.id !== boardId),
+        "id",
+      )(draft.boards);
+    });
+  };
+
+  onSettled(() => {
+    void load();
+    return () => {
+      disposed = true;
+    };
+  });
+
+  return {
+    state,
+    refresh,
+    removeBoard,
+    createBoard: async (input: CreateBoardCommand): Promise<string> => {
+      const result = await createBoardRequest(input);
+      upsertBoard(result.snapshot.board);
+      return result.boardId;
+    },
+    renameBoard: async (boardId: string, input: RenameBoardCommand): Promise<void> => {
+      const snapshot = await renameBoardRequest(boardId, input);
+      upsertBoard(snapshot.board);
+    },
+    deleteBoard: async (boardId: string): Promise<void> => {
+      await deleteBoardRequest(boardId);
+      removeBoard(boardId);
+    },
+    joinBoard: async (boardId: string, token: string, name: string): Promise<void> => {
+      const snapshot = await joinBoardWithInvite(boardId, token, name);
+      upsertBoard(snapshot.board);
+    },
+  };
+}

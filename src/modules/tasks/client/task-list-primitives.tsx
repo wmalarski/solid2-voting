@@ -1,8 +1,8 @@
 import { type Component, type ParentProps, Show } from "solid-js";
 import { m } from "~/paraglide/messages.js";
-import type { TaskInstance } from "~/integrations/jazz/app";
 import { InfoRowContainer, InfoRowItem } from "~/ui/info-row/info-row";
 import { List, ListRow } from "~/ui/list/list";
+import type { Task } from "../contract";
 
 export const TaskList: Component<ParentProps> = (props) => {
   return <List>{props.children}</List>;
@@ -25,14 +25,14 @@ export const TaskRowFooter: Component<ParentProps> = (props) => {
 };
 
 type TaskRowInformationsProps = {
-  task: TaskInstance;
+  task: Task;
 };
 
 export const TaskRowInformations: Component<TaskRowInformationsProps> = (props) => {
   return (
     <InfoRowContainer>
       <InfoRowItem name={m.tasks_fields_text()} value={props.task.text} />
-      <Show when={props.task.estimate || props.task.estimate === 0 ? props.task.estimate : null}>
+      <Show when={props.task.estimate !== null ? props.task.estimate : null}>
         {(estimate) => <InfoRowItem name={m.tasks_fields_estimate()} value={`${estimate()}`} />}
       </Show>
     </InfoRowContainer>

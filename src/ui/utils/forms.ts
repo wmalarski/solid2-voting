@@ -32,6 +32,11 @@ export const parseFormException = (error: { message: string }): FormIssues => {
   return { error: error.message, success: false };
 };
 
+export const getFormString = (formData: FormData, key: string): string => {
+  const value = formData.get(key);
+  return typeof value === "string" ? value.trim() : "";
+};
+
 export const getInvalidProps = (key: string, issues?: FormIssues) => {
   const isInvalid = Boolean(issues?.errors?.[key]);
 

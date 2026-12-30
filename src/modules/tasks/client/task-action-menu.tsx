@@ -2,8 +2,7 @@ import type { ComponentProps } from "@solidjs/web";
 import { type Component, createSignal, createUniqueId } from "solid-js";
 import * as v from "valibot";
 import { m } from "~/paraglide/messages.js";
-import { useJazzContext } from "~/integrations/jazz/provider";
-import { app, type TaskInstance } from "~/integrations/jazz/app";
+import { useBoardStore } from "~/modules/boards/client/contexts/board-context";
 import { AlertDialog } from "~/ui/alert-dialog/alert-dialog";
 import { Button } from "~/ui/button/button";
 import {
@@ -30,9 +29,10 @@ import {
   parseFormValidationError,
   transformFormData,
 } from "~/ui/utils/forms";
+import type { Task } from "../contract";
 
 type TaskActionMenuProps = {
-  task: TaskInstance;
+  task: Task;
 };
 
 export const TaskActionMenu: Component<TaskActionMenuProps> = (props) => {
@@ -77,18 +77,32 @@ type DeleteTaskDialogProps = {
 };
 
 const DeleteTaskDialog: Component<DeleteTaskDialogProps> = (props) => {
-  const jazz = useJazzContext();
+  const store = useBoardStore();
+  const [deleting, setDeleting] = createSignal(false);
+  const [error, setError] = createSignal<string | null>(null);
 
-  const onSave = () => {
-    jazz().delete(app.tasks, props.taskId);
-    closeDialog(props.dialogId);
+  const onSave = async () => {
+    setDeleting(true);
+    setError(null);
+    try {
+      const result = await store.deleteTask(props.taskId);
+      if (result.ok) {
+        closeDialog(props.dialogId);
+      } else {
+        setError(result.error);
+      }
+    } finally {
+      setDeleting(false);
+    }
   };
 
   return (
     <AlertDialog
       description={m.common_confirm()}
       dialogId={props.dialogId}
-      onSave={onSave}
+      error={error() ?? undefined}
+      isLoading={deleting()}
+      onSave={() => void onSave()}
       title={m.tasks_forms_delete()}
       submitColor="warning"
       submitLabel={m.common_delete()}
@@ -98,24 +112,25 @@ const DeleteTaskDialog: Component<DeleteTaskDialogProps> = (props) => {
 
 type UpdateTaskDialogProps = {
   dialogId: string;
-  task: TaskInstance;
+  task: Task;
 };
 
 const UpdateTaskDialog: Component<UpdateTaskDialogProps> = (props) => {
-  const jazz = useJazzContext();
+  const store = useBoardStore();
 
   const formId = createUniqueId();
 
   const [issues, setIssues] = createSignal<FormIssues>();
+  const [apiError, setApiError] = createSignal<string | null>(null);
+  const [submitting, setSubmitting] = createSignal(false);
 
-  const onSubmit: ComponentProps<"form">["onSubmit"] = (event) => {
+  const onSubmit: ComponentProps<"form">["onSubmit"] = async (event) => {
     event.preventDefault();
-
-    const formData = new FormData(event.currentTarget);
+    const form = event.currentTarget;
 
     const parsed = v.safeParse(
       transformFormData(v.object({ text: taskTextInputSchema })),
-      formData,
+      new FormData(form),
     );
 
     if (!parsed.success) {
@@ -123,9 +138,20 @@ const UpdateTaskDialog: Component<UpdateTaskDialogProps> = (props) => {
       return;
     }
 
-    jazz().update(app.tasks, props.task.id, parsed.output);
-
-    closeDialog(props.dialogId);
+    setIssues(undefined);
+    setApiError(null);
+    setSubmitting(true);
+    try {
+      const result = await store.updateTask(props.task.id, parsed.output.text);
+      if (result.ok) {
+        form.reset();
+        closeDialog(props.dialogId);
+      } else {
+        setApiError(result.error);
+      }
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -135,13 +161,19 @@ const UpdateTaskDialog: Component<UpdateTaskDialogProps> = (props) => {
         <DialogDescription>{m.board_forms_update_description()}</DialogDescription>
         <form id={formId} onSubmit={onSubmit}>
           <Fieldset>
-            <FormError message={issues()?.error} />
+            <FormError message={issues()?.error ?? apiError() ?? undefined} />
             <TaskTextInput initialValue={props.task.text} issues={issues()} />
           </Fieldset>
         </form>
         <DialogActions>
           <DialogClose />
-          <Button color="primary" form={formId} type="submit">
+          <Button
+            color="primary"
+            form={formId}
+            type="submit"
+            isLoading={submitting()}
+            disabled={submitting()}
+          >
             {m.common_save()}
           </Button>
         </DialogActions>

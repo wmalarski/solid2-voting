@@ -3,6 +3,8 @@ import { idSchema } from "../../integrations/validation";
 
 export const FIBONACCI_SEQUENCE = [0, 1, 2, 3, 5, 8, 13, 20] as const;
 
+export type FibonacciValue = (typeof FIBONACCI_SEQUENCE)[number];
+
 export type Vote = {
   id: string;
   taskId: string;

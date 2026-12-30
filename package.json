@@ -22,6 +22,7 @@
     "check:i18n": "inlang check --project ./project.inlang"
   },
   "dependencies": {
+    "@solidjs/router": "2.0.1",
     "@solidjs/web": "2.0.6",
     "@tailwindcss/vite": "^4.3.5",
     "decode-formdata": "^0.9.0",

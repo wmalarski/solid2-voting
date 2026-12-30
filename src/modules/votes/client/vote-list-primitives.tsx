@@ -1,9 +1,10 @@
 import { type Component, Match, type ParentProps, Switch } from "solid-js";
-import { TODO_TASK_STATUS } from "~/modules/tasks/contract";
-import type { ParticipantInstance, TaskInstance, VoteInstance } from "~/integrations/jazz/app";
+import type { Participant } from "~/modules/participants/contract";
+import { TODO_TASK_STATUS, type Task } from "~/modules/tasks/contract";
 import { CheckCircleIcon } from "~/ui/icons/check-circle-icon";
 import { List, ListColumn, ListRow } from "~/ui/list/list";
 import { LoadingSpinner } from "~/ui/loading/loading";
+import type { Vote } from "../contract";
 
 export const VoteList: Component<ParentProps> = (props) => {
   return <List>{props.children}</List>;
@@ -14,7 +15,7 @@ export const VoteListRow: Component<ParentProps> = (props) => {
 };
 
 type VoteParticipantProps = {
-  participant: ParticipantInstance;
+  participant: Participant;
 };
 
 export const VoteParticipantColumn: Component<VoteParticipantProps> = (props) => {
@@ -26,7 +27,7 @@ export const VoteParticipantColumn: Component<VoteParticipantProps> = (props) =>
 };
 
 type VoteValueColumnProps = {
-  vote: VoteInstance;
+  vote: Vote;
 };
 
 export const VoteValueColumn: Component<VoteValueColumnProps> = (props) => {
@@ -34,8 +35,8 @@ export const VoteValueColumn: Component<VoteValueColumnProps> = (props) => {
 };
 
 type VoteColumnProps = {
-  vote?: VoteInstance;
-  task: TaskInstance;
+  vote?: Vote;
+  task: Task;
 };
 
 export const VoteColumn: Component<VoteColumnProps> = (props) => {

@@ -9,11 +9,13 @@ import {
   DialogDescription,
   DialogTitle,
 } from "../dialog/dialog";
+import { FormError } from "../form-error/form-error";
 import { m } from "~/paraglide/messages.js";
 
 type AlertDialogProps = {
   description: string;
   dialogId: string;
+  error?: string;
   formId?: string;
   onClose?: () => void;
   onSave?: () => void;
@@ -30,6 +32,7 @@ export const AlertDialog: Component<AlertDialogProps> = (props) => {
       <DialogBox>
         <DialogTitle>{props.title}</DialogTitle>
         <DialogDescription>{props.description}</DialogDescription>
+        <FormError message={props.error} />
         <DialogActions>
           <DialogClose />
           <Button

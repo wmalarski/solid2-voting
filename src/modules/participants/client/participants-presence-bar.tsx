@@ -5,10 +5,12 @@ export const ParticipantsPresenceBar: Component = () => {
   const participants = useParticipantsContext();
 
   return (
-    <>
-      <For each={participants}>
-        {(participant) => <pre>{JSON.stringify(participant, null, 2)}</pre>}
+    <div class="flex flex-wrap gap-2 px-4">
+      <For each={participants()}>
+        {(participant) => (
+          <span class={["badge", { "badge-success": participant.online }]}>{participant.name}</span>
+        )}
       </For>
-    </>
+    </div>
   );
 };

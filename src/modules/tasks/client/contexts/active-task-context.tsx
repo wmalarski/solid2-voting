@@ -1,31 +1,20 @@
-import {
-  type Component,
-  createContext,
-  createMemo,
-  type ParentProps,
-  untrack,
-  useContext,
-} from "solid-js";
-import { createSubscribeRequiredOneSignal } from "~/integrations/jazz/create-subscribe-one-signal";
-import { app } from "~/integrations/jazz/app";
-import { useBoardContext } from "~/modules/boards/client/contexts/board-context";
+import { type Component, createContext, createMemo, type ParentProps, useContext } from "solid-js";
+import { useBoardStore } from "~/modules/boards/client/contexts/board-context";
+import type { Task } from "../../contract";
 
 const createActiveTaskContext = () => {
-  const board = useBoardContext();
+  const store = useBoardStore();
 
-  const query = createMemo(() => {
-    const taskId = untrack(() => board().activeTaskId);
-
-    if (!taskId) {
-      throw new Error("Active task is not defined");
-    }
-
-    return app.tasks.where({ id: taskId }).include({ votesViaTask: true });
-  });
-
-  const activeTask = createSubscribeRequiredOneSignal(query);
-
-  return activeTask;
+  return createMemo<Task>(
+    () => {
+      const task = store.activeTask();
+      if (!task) {
+        throw new Error("Active task is not defined");
+      }
+      return task;
+    },
+    { name: "activeTask" },
+  );
 };
 
 const ActiveTaskContext = createContext<ReturnType<typeof createActiveTaskContext>>();

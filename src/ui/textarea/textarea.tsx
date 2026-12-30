@@ -2,13 +2,13 @@ import { type Component, omit } from "solid-js";
 import type { ComponentVariantProps } from "../utils/types";
 import { textareaRecipe } from "./textarea.recipe";
 
-type TextareaProps = ComponentVariantProps<"input", typeof textareaRecipe>;
+type TextareaProps = ComponentVariantProps<"textarea", typeof textareaRecipe>;
 
 export const Textarea: Component<TextareaProps> = (props) => {
   const withoutVariants = omit(props, "color", "size", "variant", "width");
 
   return (
-    <input
+    <textarea
       autocomplete="off"
       autocorrect="off"
       {...withoutVariants}

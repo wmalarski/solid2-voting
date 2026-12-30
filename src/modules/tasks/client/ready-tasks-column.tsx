@@ -3,10 +3,7 @@ import { decode } from "decode-formdata";
 import { type Component, createSignal, createUniqueId, For } from "solid-js";
 import * as v from "valibot";
 import { m } from "~/paraglide/messages.js";
-import { TODO_TASK_STATUS } from "~/modules/tasks/contract";
-import { createSubscribeAllStore } from "~/integrations/jazz/create-subscribe-all-store";
-import { useJazzContext } from "~/integrations/jazz/provider";
-import { app, type TaskInstance } from "~/integrations/jazz/app";
+import { useBoardContext, useBoardStore } from "~/modules/boards/client/contexts/board-context";
 import { Button } from "~/ui/button/button";
 import {
   closeDialog,
@@ -25,7 +22,7 @@ import { ArrowRightIcon } from "~/ui/icons/arrow-right-icon";
 import { PlusIcon } from "~/ui/icons/plus-icon";
 import { type FormIssues, parseFormValidationError } from "~/ui/utils/forms";
 import { BoardTasksTextarea, boardTasksTextareaSchema } from "~/modules/boards/client/board-fields";
-import { useBoardContext } from "~/modules/boards/client/contexts/board-context";
+import type { Task } from "../contract";
 import { TaskActionMenu } from "./task-action-menu";
 import {
   TaskList,
@@ -37,35 +34,28 @@ import {
 } from "./task-list-primitives";
 
 export const ReadyTasksColumn: Component = () => {
-  const board = useBoardContext();
-
-  const tasks = createSubscribeAllStore(() => {
-    const resolvedBoard = board();
-    const activeTaskId = resolvedBoard.activeTaskId;
-    const idFilter = activeTaskId ? ({ id: { ne: activeTaskId } } as const) : {};
-    return app.tasks.where({ status: TODO_TASK_STATUS, boardId: resolvedBoard.id, ...idFilter });
-  });
+  const store = useBoardStore();
 
   return (
     <div>
       <InsertTasksDialog />
       <TaskList>
-        <For each={tasks}>{(task) => <ReadTaskListItem task={task} />}</For>
+        <For each={store.readyTasks}>{(task) => <ReadyTaskListItem task={task} />}</For>
       </TaskList>
     </div>
   );
 };
 
-type ReadTaskListItemProps = {
-  task: TaskInstance;
+type ReadyTaskListItemProps = {
+  task: Task;
 };
 
-const ReadTaskListItem: Component<ReadTaskListItemProps> = (props) => {
-  const jazz = useJazzContext();
+const ReadyTaskListItem: Component<ReadyTaskListItemProps> = (props) => {
+  const store = useBoardStore();
   const board = useBoardContext();
 
   const onVoteClick = () => {
-    jazz().update(app.boards, board().id, { activeTaskId: props.task.id });
+    void store.setActiveTask(props.task.id);
   };
 
   return (
@@ -76,7 +66,11 @@ const ReadTaskListItem: Component<ReadTaskListItemProps> = (props) => {
       </TaskRowHeader>
       <TaskRowInformations task={props.task} />
       <TaskRowFooter>
-        <Button onClick={onVoteClick} disabled={Boolean(board().activeTaskId)} type="button">
+        <Button
+          onClick={onVoteClick}
+          disabled={Boolean(board().activeTaskId) || !store.canMutate()}
+          type="button"
+        >
           {m.tasks_voting_vote()}
           <ArrowRightIcon class="size-4" />
         </Button>
@@ -86,41 +80,48 @@ const ReadTaskListItem: Component<ReadTaskListItemProps> = (props) => {
 };
 
 const InsertTasksDialog: Component = () => {
-  const jazz = useJazzContext();
-  const board = useBoardContext();
+  const store = useBoardStore();
 
   const formId = createUniqueId();
   const dialogId = createUniqueId();
 
   const [issues, setIssues] = createSignal<FormIssues>();
+  const [apiError, setApiError] = createSignal<string | null>(null);
+  const [submitting, setSubmitting] = createSignal(false);
 
   const onSubmit: ComponentProps<"form">["onSubmit"] = async (event) => {
     event.preventDefault();
+    const form = event.currentTarget;
 
-    const formData = new FormData(event.currentTarget);
-
-    const parsed = v.safeParse(v.object({ tasks: boardTasksTextareaSchema }), decode(formData));
+    const parsed = v.safeParse(
+      v.object({ tasks: boardTasksTextareaSchema }),
+      decode(new FormData(form)),
+    );
 
     if (!parsed.success) {
       setIssues(parseFormValidationError(parsed.issues));
       return;
     }
 
-    const boardId = board().id;
-
-    await jazz().transaction((tx) => {
-      return parsed.output.tasks.map((text) =>
-        tx.insert(app.tasks, { boardId: boardId, status: TODO_TASK_STATUS, text }),
-      );
-    });
-
-    closeDialog(dialogId);
-    event.currentTarget.reset();
+    setIssues(undefined);
+    setApiError(null);
+    setSubmitting(true);
+    try {
+      const result = await store.addTasks(parsed.output.tasks);
+      if (result.ok) {
+        form.reset();
+        closeDialog(dialogId);
+      } else {
+        setApiError(result.error);
+      }
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
     <>
-      <DialogTrigger color="primary" for={dialogId}>
+      <DialogTrigger color="primary" for={dialogId} disabled={!store.canMutate()}>
         <PlusIcon class="size-4" />
         {m.board_forms_create()}
       </DialogTrigger>
@@ -130,13 +131,19 @@ const InsertTasksDialog: Component = () => {
           <DialogDescription>{m.board_forms_create_description()}</DialogDescription>
           <form id={formId} onSubmit={onSubmit}>
             <Fieldset>
-              <FormError message={issues()?.error} />
+              <FormError message={issues()?.error ?? apiError() ?? undefined} />
               <BoardTasksTextarea issues={issues()} />
             </Fieldset>
           </form>
           <DialogActions>
             <DialogClose />
-            <Button color="primary" form={formId} type="submit">
+            <Button
+              color="primary"
+              form={formId}
+              type="submit"
+              isLoading={submitting()}
+              disabled={submitting() || !store.canMutate()}
+            >
               {m.common_save()}
             </Button>
           </DialogActions>

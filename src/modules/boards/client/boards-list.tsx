@@ -1,13 +1,13 @@
 import type { ComponentProps } from "@solidjs/web";
+import { useNavigate } from "@solidjs/router";
 import { decode } from "decode-formdata";
-import { createSignal, createUniqueId, For, Loading, type Component } from "solid-js";
+import { type Component, createSignal, createUniqueId, For, Match, Show, Switch } from "solid-js";
 import * as v from "valibot";
 import { m } from "~/paraglide/messages.js";
-import { useSessionOrThrow } from "~/integrations/jazz/auth-provider";
-import { TODO_TASK_STATUS } from "~/modules/tasks/contract";
-import { createSubscribeAllStore } from "~/integrations/jazz/create-subscribe-all-store";
-import { useJazzContext } from "~/integrations/jazz/provider";
-import { app, type BoardInstance } from "~/integrations/jazz/app";
+import { getErrorMessage } from "~/integrations/api-client";
+import { buildInviteJoinPath, parseInviteInput } from "~/modules/invites/client/invite-links";
+import { useSession } from "~/modules/session/client/session-context";
+import { Alert, AlertIcon } from "~/ui/alert/alert";
 import { AlertDialog } from "~/ui/alert-dialog/alert-dialog";
 import { Button } from "~/ui/button/button";
 import {
@@ -21,13 +21,17 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "~/ui/dialog/dialog";
-import { Fieldset } from "~/ui/fieldset/fieldset";
+import { FieldError } from "~/ui/field-error/field-error";
+import { Fieldset, FieldsetLabel } from "~/ui/fieldset/fieldset";
 import { FormError } from "~/ui/form-error/form-error";
+import { LinkIcon } from "~/ui/icons/link-icon";
 import { PencilIcon } from "~/ui/icons/pencil-icon";
 import { PlusIcon } from "~/ui/icons/plus-icon";
 import { TrashIcon } from "~/ui/icons/trash-icon";
+import { Input } from "~/ui/input/input";
 import { List, ListRow } from "~/ui/list/list";
-import { type FormIssues, parseFormValidationError } from "~/ui/utils/forms";
+import { LoadingFallback } from "~/modules/fallbacks/client/loading-fallback";
+import { getFormString, type FormIssues, parseFormValidationError } from "~/ui/utils/forms";
 import {
   BoardTasksTextarea,
   boardTasksTextareaSchema,
@@ -36,58 +40,92 @@ import {
   BoardUsernameInput,
   boardUsernameInputSchema,
 } from "./board-fields";
-import { useBoardIdContext } from "./contexts/board-id-context";
+import { BoardInviteDialog } from "./board-invite-dialog";
+import { useBoardsContext } from "./contexts/boards-context";
+import type { BoardSummary } from "../contract";
 
 export const BoardsList: Component = () => {
-  const boards = createSubscribeAllStore(() => app.boards);
+  const boards = useBoardsContext();
+  const sessionUserId = useSession();
 
   return (
-    <Loading>
-      <CreateBoardDialog />
-      <List>
-        <For each={boards}>{(board) => <BoardsListItem board={board} />}</For>
-      </List>
-    </Loading>
+    <div class="flex flex-col gap-4 p-4">
+      <header class="flex gap-2">
+        <CreateBoardDialog />
+        <JoinBoardDialog />
+      </header>
+      <Show when={boards.state.error}>
+        {(error) => (
+          <Alert color="error">
+            <AlertIcon variant="error" />
+            <span>{error()}</span>
+            <Button type="button" size="sm" onClick={() => void boards.refresh()}>
+              {m.common_retry()}
+            </Button>
+          </Alert>
+        )}
+      </Show>
+      <Switch>
+        <Match when={boards.state.status === "loading"}>
+          <LoadingFallback />
+        </Match>
+        <Match when={boards.state.boards.length === 0}>
+          <p>{m.boards_empty()}</p>
+        </Match>
+        <Match when={true}>
+          <List>
+            <For each={boards.state.boards}>
+              {(board) => <BoardsListItem board={board} currentUserId={sessionUserId()} />}
+            </For>
+          </List>
+        </Match>
+      </Switch>
+    </div>
   );
 };
 
 type BoardsListItemProps = {
-  board: BoardInstance;
+  board: BoardSummary;
+  currentUserId: string;
 };
 
 const BoardsListItem: Component<BoardsListItemProps> = (props) => {
-  const [, { setBoard }] = useBoardIdContext();
-
-  const onOpenClick = () => {
-    setBoard(props.board.id);
-  };
+  const isOwner = () => props.board.ownerId === props.currentUserId;
 
   return (
     <ListRow>
-      {props.board.title}
-      <Button type="button" onClick={onOpenClick} color="primary">
-        {m.common_open()}
-      </Button>
-      <UpdateBoardDialog board={props.board} />
-      <DeleteBoardDialog boardId={props.board.id} />
+      <span>{props.board.title}</span>
+      <div class="flex items-center gap-2">
+        <a
+          href={`/boards/${encodeURIComponent(props.board.id)}`}
+          class="btn btn-primary flex items-center gap-1"
+        >
+          {m.common_open()}
+        </a>
+        <Show when={isOwner()}>
+          <BoardInviteDialog boardId={props.board.id} />
+          <UpdateBoardDialog board={props.board} />
+          <DeleteBoardDialog boardId={props.board.id} />
+        </Show>
+      </div>
     </ListRow>
   );
 };
 
 const CreateBoardDialog: Component = () => {
-  const jazz = useJazzContext();
-  const session = useSessionOrThrow();
-  const [, { setBoard }] = useBoardIdContext();
+  const boards = useBoardsContext();
+  const navigate = useNavigate();
 
   const formId = createUniqueId();
   const dialogId = createUniqueId();
 
   const [issues, setIssues] = createSignal<FormIssues>();
+  const [apiError, setApiError] = createSignal<string | null>(null);
+  const [submitting, setSubmitting] = createSignal(false);
 
   const onSubmit: ComponentProps<"form">["onSubmit"] = async (event) => {
     event.preventDefault();
-
-    const formData = new FormData(event.currentTarget);
+    const form = event.currentTarget;
 
     const parsed = v.safeParse(
       v.object({
@@ -95,7 +133,7 @@ const CreateBoardDialog: Component = () => {
         username: boardUsernameInputSchema,
         tasks: boardTasksTextareaSchema,
       }),
-      decode(formData),
+      decode(new FormData(form)),
     );
 
     if (!parsed.success) {
@@ -103,31 +141,19 @@ const CreateBoardDialog: Component = () => {
       return;
     }
 
-    const userId = session().accountId;
-
-    const result = await jazz().transaction((tx) => {
-      const board = tx.insert(app.boards, { title: parsed.output.title, ownerId: userId });
-      const boardId = board.id;
-      parsed.output.tasks.map((text) =>
-        tx.insert(app.tasks, {
-          boardId,
-          status: TODO_TASK_STATUS,
-          text,
-        }),
-      );
-      tx.insert(app.participants, {
-        boardId,
-        lastActive: new Date(),
-        name: parsed.output.username,
-        userId,
-      });
-      return board;
-    });
-
-    closeDialog(dialogId);
-    event.currentTarget.reset();
-
-    setBoard(result.value.id);
+    setIssues(undefined);
+    setApiError(null);
+    setSubmitting(true);
+    try {
+      const boardId = await boards.createBoard(parsed.output);
+      form.reset();
+      closeDialog(dialogId);
+      navigate(`/boards/${encodeURIComponent(boardId)}`);
+    } catch (error) {
+      setApiError(getErrorMessage(error));
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -142,7 +168,7 @@ const CreateBoardDialog: Component = () => {
           <DialogDescription>{m.board_forms_create_description()}</DialogDescription>
           <form id={formId} onSubmit={onSubmit}>
             <Fieldset>
-              <FormError message={issues()?.error} />
+              <FormError message={issues()?.error ?? apiError() ?? undefined} />
               <BoardTitleInput issues={issues()} />
               <BoardUsernameInput issues={issues()} />
               <BoardTasksTextarea issues={issues()} />
@@ -150,8 +176,79 @@ const CreateBoardDialog: Component = () => {
           </form>
           <DialogActions>
             <DialogClose />
-            <Button color="primary" form={formId} type="submit">
+            <Button
+              color="primary"
+              form={formId}
+              type="submit"
+              isLoading={submitting()}
+              disabled={submitting()}
+            >
               {m.common_save()}
+            </Button>
+          </DialogActions>
+        </DialogBox>
+        <DialogBackdrop />
+      </Dialog>
+    </>
+  );
+};
+
+const JoinBoardDialog: Component = () => {
+  const navigate = useNavigate();
+
+  const formId = createUniqueId();
+  const dialogId = createUniqueId();
+  const codeInputId = `${dialogId}-code`;
+  const codeErrorId = `${dialogId}-code-error`;
+
+  const [error, setError] = createSignal<string | null>(null);
+
+  const onSubmit: ComponentProps<"form">["onSubmit"] = (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const formData = new FormData(form);
+    const code = getFormString(formData, "code");
+    const target = parseInviteInput(code);
+    if (!target) {
+      setError(m.boards_join_invalid());
+      return;
+    }
+
+    setError(null);
+    form.reset();
+    closeDialog(dialogId);
+    navigate(buildInviteJoinPath(target.boardId, target.secret));
+  };
+
+  return (
+    <>
+      <DialogTrigger color="secondary" for={dialogId}>
+        <LinkIcon class="size-4" />
+        {m.boards_join()}
+      </DialogTrigger>
+      <Dialog id={dialogId}>
+        <DialogBox>
+          <DialogTitle>{m.boards_join()}</DialogTitle>
+          <DialogDescription>{m.boards_join_description()}</DialogDescription>
+          <form id={formId} onSubmit={onSubmit}>
+            <Fieldset>
+              <FormError message={error() ?? undefined} />
+              <FieldsetLabel for={codeInputId}>{m.boards_join_code()}</FieldsetLabel>
+              <Input
+                id={codeInputId}
+                name="code"
+                required
+                width="full"
+                aria-describedby={error() ? codeErrorId : undefined}
+                aria-invalid={error() ? "true" : undefined}
+              />
+              <FieldError id={codeErrorId} message={error() ?? undefined} />
+            </Fieldset>
+          </form>
+          <DialogActions>
+            <DialogClose />
+            <Button color="primary" form={formId} type="submit">
+              {m.boards_join()}
             </Button>
           </DialogActions>
         </DialogBox>
@@ -166,13 +263,23 @@ type DeleteBoardDialogProps = {
 };
 
 const DeleteBoardDialog: Component<DeleteBoardDialogProps> = (props) => {
-  const jazz = useJazzContext();
+  const boards = useBoardsContext();
 
   const dialogId = createUniqueId();
+  const [deleting, setDeleting] = createSignal(false);
+  const [error, setError] = createSignal<string | null>(null);
 
-  const onSave = () => {
-    jazz().delete(app.boards, props.boardId);
-    closeDialog(dialogId);
+  const onSave = async () => {
+    setDeleting(true);
+    setError(null);
+    try {
+      await boards.deleteBoard(props.boardId);
+      closeDialog(dialogId);
+    } catch (deleteError) {
+      setError(getErrorMessage(deleteError));
+    } finally {
+      setDeleting(false);
+    }
   };
 
   return (
@@ -189,7 +296,9 @@ const DeleteBoardDialog: Component<DeleteBoardDialogProps> = (props) => {
       <AlertDialog
         description={m.common_confirm()}
         dialogId={dialogId}
-        onSave={onSave}
+        error={error() ?? undefined}
+        isLoading={deleting()}
+        onSave={() => void onSave()}
         title={m.board_forms_delete()}
         submitColor="warning"
         submitLabel={m.common_delete()}
@@ -199,32 +308,45 @@ const DeleteBoardDialog: Component<DeleteBoardDialogProps> = (props) => {
 };
 
 type UpdateBoardDialogProps = {
-  board: BoardInstance;
+  board: BoardSummary;
 };
 
 const UpdateBoardDialog: Component<UpdateBoardDialogProps> = (props) => {
-  const jazz = useJazzContext();
+  const boards = useBoardsContext();
 
   const formId = createUniqueId();
   const dialogId = createUniqueId();
 
   const [issues, setIssues] = createSignal<FormIssues>();
+  const [apiError, setApiError] = createSignal<string | null>(null);
+  const [submitting, setSubmitting] = createSignal(false);
 
-  const onSubmit: ComponentProps<"form">["onSubmit"] = (event) => {
+  const onSubmit: ComponentProps<"form">["onSubmit"] = async (event) => {
     event.preventDefault();
+    const form = event.currentTarget;
 
-    const formData = new FormData(event.currentTarget);
-
-    const parsed = v.safeParse(v.object({ title: boardTitleInputSchema }), decode(formData));
+    const parsed = v.safeParse(
+      v.object({ title: boardTitleInputSchema }),
+      decode(new FormData(form)),
+    );
 
     if (!parsed.success) {
       setIssues(parseFormValidationError(parsed.issues));
       return;
     }
 
-    jazz().update(app.boards, props.board.id, parsed.output);
-
-    closeDialog(dialogId);
+    setIssues(undefined);
+    setApiError(null);
+    setSubmitting(true);
+    try {
+      await boards.renameBoard(props.board.id, parsed.output);
+      form.reset();
+      closeDialog(dialogId);
+    } catch (error) {
+      setApiError(getErrorMessage(error));
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -239,13 +361,19 @@ const UpdateBoardDialog: Component<UpdateBoardDialogProps> = (props) => {
           <DialogDescription>{m.board_forms_update_description()}</DialogDescription>
           <form id={formId} onSubmit={onSubmit}>
             <Fieldset>
-              <FormError message={issues()?.error} />
+              <FormError message={issues()?.error ?? apiError() ?? undefined} />
               <BoardTitleInput initialValue={props.board.title} issues={issues()} />
             </Fieldset>
           </form>
           <DialogActions>
             <DialogClose />
-            <Button color="primary" form={formId} type="submit">
+            <Button
+              color="primary"
+              form={formId}
+              type="submit"
+              isLoading={submitting()}
+              disabled={submitting()}
+            >
               {m.common_save()}
             </Button>
           </DialogActions>

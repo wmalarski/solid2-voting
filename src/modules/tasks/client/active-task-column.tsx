@@ -1,23 +1,25 @@
 import type { ComponentProps } from "@solidjs/web";
 import { decode } from "decode-formdata";
-import {
-  type Component,
-  createMemo,
-  createProjection,
-  createSignal,
-  createUniqueId,
-  For,
-  Show,
-} from "solid-js";
+import { type Component, createMemo, createSignal, createUniqueId, For, Show } from "solid-js";
 import * as v from "valibot";
 import { m } from "~/paraglide/messages.js";
-import { DONE_TASK_STATUS, TODO_TASK_STATUS } from "~/modules/tasks/contract";
-import { FIBONACCI_SEQUENCE } from "~/modules/votes/contract";
-import { useJazzContext } from "~/integrations/jazz/provider";
-import { app, type ParticipantInstance, type VoteInstance } from "~/integrations/jazz/app";
+import { useBoardContext, useBoardStore } from "~/modules/boards/client/contexts/board-context";
+import type { Participant } from "~/modules/participants/contract";
+import {
+  useCurrentParticipant,
+  useParticipantsContext,
+} from "~/modules/participants/client/contexts/participants-context";
+import { DONE_TASK_STATUS, type Task } from "~/modules/tasks/contract";
+import {
+  FIBONACCI_SEQUENCE,
+  fibonacciValueSchema,
+  type FibonacciValue,
+  type Vote,
+} from "~/modules/votes/contract";
 import { AlertDialog } from "~/ui/alert-dialog/alert-dialog";
 import { Button } from "~/ui/button/button";
 import {
+  closeDialog,
   Dialog,
   DialogActions,
   DialogBackdrop,
@@ -37,11 +39,6 @@ import { Input } from "~/ui/input/input";
 import { ToggleButton, ToggleButtonGroup } from "~/ui/toggle-button/toggle-button";
 import { type FormIssues, getInvalidProps, parseFormValidationError } from "~/ui/utils/forms";
 import { ActiveTaskProvider, useActiveTaskContext } from "./contexts/active-task-context";
-import { useBoardContext } from "~/modules/boards/client/contexts/board-context";
-import {
-  useCurrentParticipant,
-  useParticipantsContext,
-} from "~/modules/participants/client/contexts/participants-context";
 import { TaskActionMenu } from "./task-action-menu";
 import {
   VoteColumn,
@@ -78,23 +75,30 @@ const ActiveTaskTaskActionMenu: Component = () => {
 };
 
 const VotingForm: Component = () => {
-  const jazz = useJazzContext();
+  const store = useBoardStore();
   const activeTask = useActiveTaskContext();
   const participant = useCurrentParticipant();
 
-  const userVote = createMemo(() => {
-    const votes = activeTask().votesViaTask;
-    const participantId = participant().id;
-    return votes.find((vote) => vote.participantId === participantId);
-  });
+  const [pendingVote, setPendingVote] = createSignal<FibonacciValue | null>(null);
 
-  const onChange: ComponentProps<"form">["onChange"] = async (event) => {
+  const userVote = createMemo<Vote | undefined>(
+    () => {
+      const taskId = activeTask().id;
+      const participantId = participant().id;
+      return store.state.votes.find(
+        (vote) => vote.taskId === taskId && vote.participantId === participantId,
+      );
+    },
+    { name: "userVote" },
+  );
+
+  const selectedVote = () => pendingVote() ?? userVote()?.vote ?? null;
+
+  const onChange: ComponentProps<"form">["onChange"] = (event) => {
     event.preventDefault();
-
     const formData = new FormData(event.currentTarget);
-
     const parsed = v.safeParse(
-      v.object({ vote: v.number() }),
+      v.object({ vote: fibonacciValueSchema }),
       decode(formData, { numbers: ["vote"] }),
     );
 
@@ -102,17 +106,11 @@ const VotingForm: Component = () => {
       return;
     }
 
-    const db = jazz();
-    const vote = userVote();
-
-    if (vote) {
-      db.update(app.votes, vote.id, { vote: parsed.output.vote });
-      return;
-    }
-
-    const participantId = participant().id;
-    const taskId = activeTask().id;
-    db.insert(app.votes, { taskId, participantId, vote: parsed.output.vote });
+    const nextVote = parsed.output.vote;
+    setPendingVote(nextVote);
+    void store.castVote(activeTask().id, nextVote).finally(() => {
+      setPendingVote(null);
+    });
   };
 
   return (
@@ -121,7 +119,8 @@ const VotingForm: Component = () => {
         <For each={FIBONACCI_SEQUENCE}>
           {(value) => (
             <ToggleButton
-              checked={userVote()?.vote === value}
+              checked={selectedVote() === value}
+              disabled={!store.canMutate()}
               value={value}
               name="vote"
               aria-label={String(value)}
@@ -134,66 +133,93 @@ const VotingForm: Component = () => {
 };
 
 const ParticipantsList: Component = () => {
+  const store = useBoardStore();
   const participants = useParticipantsContext();
   const activeTask = useActiveTaskContext();
 
-  const votesMap = createProjection<Record<string, VoteInstance>>((draft) => {
-    activeTask().votesViaTask.forEach((vote) => {
-      draft[vote.participantId] = vote;
-    });
-  }, {});
+  const votesByParticipant = createMemo(
+    () => {
+      const taskId = activeTask().id;
+      const map = new Map<string, Vote>();
+      for (const vote of store.state.votes) {
+        if (vote.taskId === taskId) {
+          map.set(vote.participantId, vote);
+        }
+      }
+      return map;
+    },
+    { name: "votesByParticipant" },
+  );
 
   return (
     <VoteList>
-      <For each={participants}>
-        {(participant) => <ParticipantsListItem votesMap={votesMap} participant={participant} />}
+      <For each={participants()}>
+        {(participant) => (
+          <ParticipantsListItem
+            participant={participant}
+            votes={votesByParticipant()}
+            task={activeTask()}
+          />
+        )}
       </For>
     </VoteList>
   );
 };
 
 type ParticipantsListItemProps = {
-  participant: ParticipantInstance;
-  votesMap: Record<string, VoteInstance>;
+  participant: Participant;
+  votes: Map<string, Vote>;
+  task: Task;
 };
 
 const ParticipantsListItem: Component<ParticipantsListItemProps> = (props) => {
-  const activeTask = useActiveTaskContext();
-
-  const vote = createMemo<VoteInstance | undefined>(() => props.votesMap[props.participant.id]);
+  const vote = createMemo(() => props.votes.get(props.participant.id), {
+    name: "participantVote",
+  });
 
   return (
     <VoteListRow>
       <VoteParticipantColumn participant={props.participant} />
-      <VoteColumn task={activeTask()} vote={vote()} />
+      <VoteColumn task={props.task} vote={vote()} />
     </VoteListRow>
   );
 };
 
 const MoveToReadyDialog: Component = () => {
-  const jazz = useJazzContext();
+  const store = useBoardStore();
   const activeTask = useActiveTaskContext();
-
   const dialogId = createUniqueId();
 
-  const onSave = () => {
-    const resolvedActiveTask = activeTask();
+  const [saving, setSaving] = createSignal(false);
+  const [error, setError] = createSignal<string | null>(null);
 
-    const db = jazz();
-    db.update(app.tasks, resolvedActiveTask.id, { status: TODO_TASK_STATUS });
-    db.update(app.boards, resolvedActiveTask.boardId, { activeTaskId: null });
+  const onSave = async () => {
+    setSaving(true);
+    setError(null);
+    try {
+      const result = await store.moveTaskToReady(activeTask().id);
+      if (result.ok) {
+        closeDialog(dialogId);
+      } else {
+        setError(result.error);
+      }
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
     <>
-      <DialogTrigger color="primary" for={dialogId}>
+      <DialogTrigger color="primary" for={dialogId} disabled={!store.canMutate()}>
         <ArrowLeftIcon class="size-4" />
         {m.tasks_forms_move_to_ready()}
       </DialogTrigger>
       <AlertDialog
         description={m.common_confirm()}
         dialogId={dialogId}
-        onSave={onSave}
+        error={error() ?? undefined}
+        isLoading={saving()}
+        onSave={() => void onSave()}
         title={m.tasks_forms_move_to_ready()}
         submitColor="warning"
         submitLabel={m.common_save()}
@@ -213,41 +239,47 @@ const ShowOrResetButton: Component = () => {
 };
 
 const ShowVotesButton: Component = () => {
-  const jazz = useJazzContext();
+  const store = useBoardStore();
   const activeTask = useActiveTaskContext();
 
   const onShowClick = () => {
-    const resolvedActiveTask = activeTask();
-    jazz().update(app.tasks, resolvedActiveTask.id, { status: DONE_TASK_STATUS });
+    void store.markTaskDone(activeTask().id);
   };
 
   return (
-    <Button type="button" onClick={onShowClick}>
+    <Button type="button" onClick={onShowClick} disabled={!store.canMutate()}>
       {m.tasks_voting_show()}
     </Button>
   );
 };
 
 const ResetDialog: Component = () => {
-  const jazz = useJazzContext();
+  const store = useBoardStore();
   const activeTask = useActiveTaskContext();
-
   const dialogId = createUniqueId();
 
-  const onSave = () => {
-    const resolvedActiveTask = activeTask();
-    const activeTaskId = resolvedActiveTask.id;
-    const voteIds = resolvedActiveTask.votesViaTask.map((vote) => vote.id);
+  const [saving, setSaving] = createSignal(false);
+  const [error, setError] = createSignal<string | null>(null);
 
-    const db = jazz();
-    voteIds.forEach((voteId) => db.delete(app.votes, voteId));
-    db.update(app.tasks, activeTaskId, { estimate: null, status: TODO_TASK_STATUS });
+  const onSave = async () => {
+    setSaving(true);
+    setError(null);
+    try {
+      const result = await store.resetVotes(activeTask().id);
+      if (result.ok) {
+        closeDialog(dialogId);
+      } else {
+        setError(result.error);
+      }
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
     <>
       <DialogTrigger
-        disabled={activeTask().status !== DONE_TASK_STATUS}
+        disabled={activeTask().status !== DONE_TASK_STATUS || !store.canMutate()}
         color="warning"
         for={dialogId}
       >
@@ -257,7 +289,9 @@ const ResetDialog: Component = () => {
       <AlertDialog
         description={m.common_confirm()}
         dialogId={dialogId}
-        onSave={onSave}
+        error={error() ?? undefined}
+        isLoading={saving()}
+        onSave={() => void onSave()}
         title={m.tasks_forms_reset_votes()}
         submitColor="warning"
         submitLabel={m.common_save()}
@@ -267,23 +301,23 @@ const ResetDialog: Component = () => {
 };
 
 const MoveToFinishedDialog: Component = () => {
-  const jazz = useJazzContext();
-  const board = useBoardContext();
+  const store = useBoardStore();
   const activeTask = useActiveTaskContext();
 
   const formId = createUniqueId();
   const dialogId = createUniqueId();
 
   const [issues, setIssues] = createSignal<FormIssues>();
+  const [apiError, setApiError] = createSignal<string | null>(null);
+  const [submitting, setSubmitting] = createSignal(false);
 
   const onSubmit: ComponentProps<"form">["onSubmit"] = async (event) => {
     event.preventDefault();
-
-    const formData = new FormData(event.currentTarget);
+    const form = event.currentTarget;
 
     const parsed = v.safeParse(
       v.object({ estimate: taskEstimateInputSchema }),
-      decode(formData, { numbers: ["estimate"] }),
+      decode(new FormData(form), { numbers: ["estimate"] }),
     );
 
     if (!parsed.success) {
@@ -291,20 +325,26 @@ const MoveToFinishedDialog: Component = () => {
       return;
     }
 
-    const boardId = board().id;
-    const resolvedActiveTask = activeTask();
-    const activeTaskId = resolvedActiveTask.id;
-
-    const db = jazz();
-
-    db.update(app.boards, boardId, { activeTaskId: null });
-    db.update(app.tasks, activeTaskId, parsed.output);
+    setIssues(undefined);
+    setApiError(null);
+    setSubmitting(true);
+    try {
+      const result = await store.finishTask(activeTask().id, parsed.output.estimate);
+      if (result.ok) {
+        form.reset();
+        closeDialog(dialogId);
+      } else {
+        setApiError(result.error);
+      }
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
     <>
       <DialogTrigger
-        disabled={activeTask().status !== DONE_TASK_STATUS}
+        disabled={activeTask().status !== DONE_TASK_STATUS || !store.canMutate()}
         color="primary"
         for={dialogId}
       >
@@ -317,13 +357,19 @@ const MoveToFinishedDialog: Component = () => {
           <DialogDescription>{m.tasks_forms_move_to_done_description()}</DialogDescription>
           <form id={formId} onSubmit={onSubmit}>
             <Fieldset>
-              <FormError message={issues()?.error} />
+              <FormError message={issues()?.error ?? apiError() ?? undefined} />
               <TaskEstimateInput issues={issues()} />
             </Fieldset>
           </form>
           <DialogActions>
             <DialogClose />
-            <Button color="primary" form={formId} type="submit">
+            <Button
+              color="primary"
+              form={formId}
+              type="submit"
+              isLoading={submitting()}
+              disabled={submitting()}
+            >
               {m.common_save()}
             </Button>
           </DialogActions>
