@@ -82,6 +82,9 @@ const DeleteTaskDialog: Component<DeleteTaskDialogProps> = (props) => {
   const [error, setError] = createSignal<string | null>(null);
 
   const onSave = async () => {
+    if (deleting()) {
+      return;
+    }
     setDeleting(true);
     setError(null);
     try {
@@ -126,6 +129,9 @@ const UpdateTaskDialog: Component<UpdateTaskDialogProps> = (props) => {
 
   const onSubmit: ComponentProps<"form">["onSubmit"] = async (event) => {
     event.preventDefault();
+    if (submitting()) {
+      return;
+    }
     const form = event.currentTarget;
 
     const parsed = v.safeParse(
@@ -157,8 +163,8 @@ const UpdateTaskDialog: Component<UpdateTaskDialogProps> = (props) => {
   return (
     <Dialog id={props.dialogId}>
       <DialogBox>
-        <DialogTitle>{m.board_forms_update()}</DialogTitle>
-        <DialogDescription>{m.board_forms_update_description()}</DialogDescription>
+        <DialogTitle>{m.tasks_forms_update()}</DialogTitle>
+        <DialogDescription>{m.tasks_forms_update_description()}</DialogDescription>
         <form id={formId} onSubmit={onSubmit}>
           <Fieldset>
             <FormError message={issues()?.error ?? apiError() ?? undefined} />
@@ -191,18 +197,21 @@ type TaskTextInputProps = {
 };
 
 const TaskTextInput: Component<TaskTextInputProps> = (props) => {
+  const fieldId = createUniqueId();
+  const errorId = `${fieldId}-error`;
+
   return (
     <>
-      <FieldsetLabel for="text">{m.tasks_fields_text()}</FieldsetLabel>
+      <FieldsetLabel for={fieldId}>{m.tasks_fields_text()}</FieldsetLabel>
       <Input
-        id="text"
+        id={fieldId}
         name="text"
         required
         width="full"
-        value={props.initialValue}
-        {...getInvalidProps("text", props.issues)}
+        defaultValue={props.initialValue}
+        {...getInvalidProps("text", props.issues, errorId)}
       />
-      <FieldError id="text-error" message={props.issues?.errors?.text} />
+      <FieldError id={errorId} message={props.issues?.errors?.text} />
     </>
   );
 };

@@ -9,3 +9,11 @@ export type Participant = {
   lastActive: number;
   online: boolean;
 };
+
+export const participantSchema = v.object({
+  id: v.string(),
+  userId: v.string(),
+  name: v.string(),
+  lastActive: v.number(),
+  online: v.boolean(),
+});

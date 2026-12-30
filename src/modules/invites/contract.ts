@@ -26,6 +26,30 @@ export type InvitePreview = {
   invite: Invite;
 };
 
+export const inviteSchema = v.object({
+  id: v.string(),
+  validTo: v.nullable(v.number()),
+  maxUses: v.nullable(v.number()),
+  uses: v.number(),
+  revokedAt: v.nullable(v.number()),
+  createdAt: v.number(),
+  createdBy: v.string(),
+});
+
+export const inviteCreatedSchema = v.object({
+  invite: inviteSchema,
+  secret: v.string(),
+  code: v.string(),
+});
+
+export const invitePreviewSchema = v.object({
+  board: v.object({
+    id: v.string(),
+    title: v.string(),
+  }),
+  invite: inviteSchema,
+});
+
 const inviteTokenSchema = v.pipe(v.string(), v.minLength(1), v.maxLength(512));
 
 export const createInviteCommandSchema = v.object({

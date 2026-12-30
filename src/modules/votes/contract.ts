@@ -12,6 +12,13 @@ export type Vote = {
   vote: number;
 };
 
+export const voteSchema = v.object({
+  id: v.string(),
+  taskId: v.string(),
+  participantId: v.string(),
+  vote: v.number(),
+});
+
 export const fibonacciValueSchema = v.picklist(FIBONACCI_SEQUENCE);
 
 export const castVoteCommandSchema = v.object({

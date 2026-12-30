@@ -91,6 +91,9 @@ const InsertTasksDialog: Component = () => {
 
   const onSubmit: ComponentProps<"form">["onSubmit"] = async (event) => {
     event.preventDefault();
+    if (submitting()) {
+      return;
+    }
     const form = event.currentTarget;
 
     const parsed = v.safeParse(
@@ -123,12 +126,12 @@ const InsertTasksDialog: Component = () => {
     <>
       <DialogTrigger color="primary" for={dialogId} disabled={!store.canMutate()}>
         <PlusIcon class="size-4" />
-        {m.board_forms_create()}
+        {m.tasks_forms_add()}
       </DialogTrigger>
       <Dialog id={dialogId}>
         <DialogBox>
-          <DialogTitle>{m.board_forms_create()}</DialogTitle>
-          <DialogDescription>{m.board_forms_create_description()}</DialogDescription>
+          <DialogTitle>{m.tasks_forms_add()}</DialogTitle>
+          <DialogDescription>{m.tasks_forms_add_description()}</DialogDescription>
           <form id={formId} onSubmit={onSubmit}>
             <Fieldset>
               <FormError message={issues()?.error ?? apiError() ?? undefined} />

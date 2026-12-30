@@ -7,11 +7,17 @@ import {
   onSettled,
   reconcile,
 } from "solid-js";
+import * as v from "valibot";
 import { ApiError, getErrorMessage, isAbortError } from "~/integrations/api-client";
 import { DONE_TASK_STATUS, TODO_TASK_STATUS, type Task } from "~/modules/tasks/contract";
 import type { Participant } from "~/modules/participants/contract";
 import type { FibonacciValue, Vote } from "~/modules/votes/contract";
-import type { Board, BoardAction, BoardSnapshot } from "../../contract";
+import {
+  boardSnapshotSchema,
+  type Board,
+  type BoardAction,
+  type BoardSnapshot,
+} from "../../contract";
 
 type BoardCommandResult = { ok: true; snapshot: BoardSnapshot } | { ok: false; error: string };
 import { fetchBoard, performBoardAction } from "../board-api";
@@ -41,13 +47,12 @@ type BoardState = {
   pendingActions: number;
 };
 
-type ServerMessage =
-  | { type: "snapshot"; snapshot: BoardSnapshot }
-  | { type: "board_deleted"; boardId: string };
+const serverMessageSchema = v.variant("type", [
+  v.object({ type: v.literal("snapshot"), snapshot: boardSnapshotSchema }),
+  v.object({ type: v.literal("board_deleted"), boardId: v.string() }),
+]);
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
+type ServerMessage = v.InferOutput<typeof serverMessageSchema>;
 
 function parseServerMessage(value: unknown): ServerMessage | null {
   if (typeof value !== "string") {
@@ -59,16 +64,8 @@ function parseServerMessage(value: unknown): ServerMessage | null {
   } catch {
     return null;
   }
-  if (!isRecord(parsed) || typeof parsed.type !== "string") {
-    return null;
-  }
-  if (parsed.type === "snapshot" && isRecord(parsed.snapshot)) {
-    return { type: "snapshot", snapshot: parsed.snapshot as unknown as BoardSnapshot };
-  }
-  if (parsed.type === "board_deleted" && typeof parsed.boardId === "string") {
-    return { type: "board_deleted", boardId: parsed.boardId };
-  }
-  return null;
+  const result = v.safeParse(serverMessageSchema, parsed);
+  return result.success ? result.output : null;
 }
 
 export function createBoardStore(boardId: () => string, onDeleted?: (boardId: string) => void) {

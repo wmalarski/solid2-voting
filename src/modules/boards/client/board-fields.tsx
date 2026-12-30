@@ -1,4 +1,4 @@
-import type { Component } from "solid-js";
+import { type Component, createUniqueId } from "solid-js";
 import * as v from "valibot";
 import { m } from "~/paraglide/messages.js";
 import { FieldError } from "~/ui/field-error/field-error";
@@ -15,18 +15,21 @@ type BoardTitleInputProps = {
 };
 
 export const BoardTitleInput: Component<BoardTitleInputProps> = (props) => {
+  const fieldId = createUniqueId();
+  const errorId = `${fieldId}-error`;
+
   return (
     <>
-      <FieldsetLabel for="title">{m.board_fields_title()}</FieldsetLabel>
+      <FieldsetLabel for={fieldId}>{m.board_fields_title()}</FieldsetLabel>
       <Input
-        id="title"
+        id={fieldId}
         name="title"
         required
         width="full"
-        value={props.initialValue ?? ""}
-        {...getInvalidProps("title", props.issues)}
+        defaultValue={props.initialValue ?? ""}
+        {...getInvalidProps("title", props.issues, errorId)}
       />
-      <FieldError id="title-error" message={props.issues?.errors?.title} />
+      <FieldError id={errorId} message={props.issues?.errors?.title} />
     </>
   );
 };
@@ -42,17 +45,20 @@ type BoardTasksTextareaProps = {
 };
 
 export const BoardTasksTextarea: Component<BoardTasksTextareaProps> = (props) => {
+  const fieldId = createUniqueId();
+  const errorId = `${fieldId}-error`;
+
   return (
     <>
-      <FieldsetLabel for="tasks">{m.board_fields_tasks()}</FieldsetLabel>
+      <FieldsetLabel for={fieldId}>{m.board_fields_tasks()}</FieldsetLabel>
       <Textarea
-        id="tasks"
+        id={fieldId}
         name="tasks"
         required
         width="full"
-        {...getInvalidProps("tasks", props.issues)}
+        {...getInvalidProps("tasks", props.issues, errorId)}
       />
-      <FieldError id="tasks-error" message={props.issues?.errors?.tasks} />
+      <FieldError id={errorId} message={props.issues?.errors?.tasks} />
     </>
   );
 };
@@ -65,18 +71,21 @@ type BoardUsernameInputProps = {
 };
 
 export const BoardUsernameInput: Component<BoardUsernameInputProps> = (props) => {
+  const fieldId = createUniqueId();
+  const errorId = `${fieldId}-error`;
+
   return (
     <>
-      <FieldsetLabel for="username">{m.board_fields_username()}</FieldsetLabel>
+      <FieldsetLabel for={fieldId}>{m.board_fields_username()}</FieldsetLabel>
       <Input
-        id="username"
+        id={fieldId}
         name="username"
         required
         width="full"
-        value={props.initialValue ?? ""}
-        {...getInvalidProps("username", props.issues)}
+        defaultValue={props.initialValue ?? ""}
+        {...getInvalidProps("username", props.issues, errorId)}
       />
-      <FieldError id="username-error" message={props.issues?.errors?.username} />
+      <FieldError id={errorId} message={props.issues?.errors?.username} />
     </>
   );
 };

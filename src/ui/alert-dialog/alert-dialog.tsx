@@ -41,6 +41,7 @@ export const AlertDialog: Component<AlertDialogProps> = (props) => {
             onClick={props.onSave}
             type={props.onSave ? "button" : "submit"}
             isLoading={props.isLoading}
+            disabled={props.isLoading}
           >
             {props.submitLabel ?? m.common_save()}
           </Button>

@@ -122,6 +122,9 @@ const JoinBoardForm: Component<JoinBoardFormProps> = (props) => {
 
   const onSubmit: ComponentProps<"form">["onSubmit"] = async (event) => {
     event.preventDefault();
+    if (submitting()) {
+      return;
+    }
     const form = event.currentTarget;
     const parsed = v.safeParse(
       v.object({ username: boardUsernameInputSchema }),

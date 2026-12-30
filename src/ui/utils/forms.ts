@@ -37,7 +37,7 @@ export const getFormString = (formData: FormData, key: string): string => {
   return typeof value === "string" ? value.trim() : "";
 };
 
-export const getInvalidProps = (key: string, issues?: FormIssues) => {
+export const getInvalidProps = (key: string, issues?: FormIssues, errorId = `${key}-error`) => {
   const isInvalid = Boolean(issues?.errors?.[key]);
 
   if (!isInvalid) {
@@ -45,7 +45,7 @@ export const getInvalidProps = (key: string, issues?: FormIssues) => {
   }
 
   return {
-    "aria-describedby": `${key}-error`,
+    "aria-describedby": errorId,
     "aria-invalid": "true" as const,
   };
 };

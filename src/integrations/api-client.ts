@@ -1,3 +1,5 @@
+import * as v from "valibot";
+
 type ApiRequestOptions = {
   method?: string;
   body?: unknown;
@@ -7,6 +9,11 @@ type ApiRequestOptions = {
 type ApiErrorPayload = {
   code: string;
   message: string;
+};
+
+type ApiResponse = {
+  status: number;
+  payload: unknown;
 };
 
 export class ApiError extends Error {
@@ -47,7 +54,7 @@ export function getErrorMessage(error: unknown): string {
   return String(error);
 }
 
-export async function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
+async function sendApiRequest(path: string, options: ApiRequestOptions = {}): Promise<ApiResponse> {
   const headers = new Headers();
   let body: BodyInit | undefined;
   if (options.body !== undefined) {
@@ -72,7 +79,7 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
   }
 
   if (response.status === 204) {
-    return undefined as T;
+    return { status: response.status, payload: undefined };
   }
 
   const text = await response.text();
@@ -94,5 +101,22 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
     );
   }
 
-  return payload as T;
+  return { status: response.status, payload };
+}
+
+export async function apiRequest<TSchema extends v.GenericSchema>(
+  path: string,
+  schema: TSchema,
+  options: ApiRequestOptions = {},
+): Promise<v.InferOutput<TSchema>> {
+  const { status, payload } = await sendApiRequest(path, options);
+  const parsed = v.safeParse(schema, payload);
+  if (!parsed.success) {
+    throw new ApiError(status, "invalid_response", "Unexpected response from server");
+  }
+  return parsed.output;
+}
+
+export async function apiRequestVoid(path: string, options: ApiRequestOptions = {}): Promise<void> {
+  await sendApiRequest(path, options);
 }

@@ -1,9 +1,12 @@
 import * as v from "valibot";
 import { idSchema, parseOrThrow } from "../../integrations/validation";
-import type { Participant } from "../participants/contract";
-import { participantNameSchema } from "../participants/contract";
-import { taskTextSchema, taskTextsSchema, type Task } from "../tasks/contract";
-import { fibonacciValueSchema, type Vote } from "../votes/contract";
+import {
+  participantNameSchema,
+  participantSchema,
+  type Participant,
+} from "../participants/contract";
+import { taskSchema, taskTextSchema, taskTextsSchema, type Task } from "../tasks/contract";
+import { fibonacciValueSchema, voteSchema, type Vote } from "../votes/contract";
 
 export type Board = {
   id: string;
@@ -28,6 +31,30 @@ export type BoardSnapshot = {
   votes: Vote[];
   version: number;
 };
+
+const boardSchema = v.object({
+  id: v.string(),
+  title: v.string(),
+  ownerId: v.string(),
+  activeTaskId: v.nullable(v.string()),
+  version: v.number(),
+  createdAt: v.number(),
+});
+
+export const boardSummarySchema = v.object({
+  id: v.string(),
+  title: v.string(),
+  ownerId: v.string(),
+  createdAt: v.number(),
+});
+
+export const boardSnapshotSchema = v.object({
+  board: boardSchema,
+  tasks: v.array(taskSchema),
+  participants: v.array(participantSchema),
+  votes: v.array(voteSchema),
+  version: v.number(),
+});
 
 export function toBoardSummary(board: Board): BoardSummary {
   return {

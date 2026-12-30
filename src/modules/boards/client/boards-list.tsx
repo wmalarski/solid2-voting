@@ -66,13 +66,13 @@ export const BoardsList: Component = () => {
         )}
       </Show>
       <Switch>
-        <Match when={boards.state.status === "loading"}>
+        <Match when={boards.state.status === "loading" && boards.state.boards.length === 0}>
           <LoadingFallback />
         </Match>
-        <Match when={boards.state.boards.length === 0}>
+        <Match when={boards.state.status === "ready" && boards.state.boards.length === 0}>
           <p>{m.boards_empty()}</p>
         </Match>
-        <Match when={true}>
+        <Match when={boards.state.boards.length > 0}>
           <List>
             <For each={boards.state.boards}>
               {(board) => <BoardsListItem board={board} currentUserId={sessionUserId()} />}
@@ -125,6 +125,9 @@ const CreateBoardDialog: Component = () => {
 
   const onSubmit: ComponentProps<"form">["onSubmit"] = async (event) => {
     event.preventDefault();
+    if (submitting()) {
+      return;
+    }
     const form = event.currentTarget;
 
     const parsed = v.safeParse(
@@ -270,6 +273,9 @@ const DeleteBoardDialog: Component<DeleteBoardDialogProps> = (props) => {
   const [error, setError] = createSignal<string | null>(null);
 
   const onSave = async () => {
+    if (deleting()) {
+      return;
+    }
     setDeleting(true);
     setError(null);
     try {
@@ -323,6 +329,9 @@ const UpdateBoardDialog: Component<UpdateBoardDialogProps> = (props) => {
 
   const onSubmit: ComponentProps<"form">["onSubmit"] = async (event) => {
     event.preventDefault();
+    if (submitting()) {
+      return;
+    }
     const form = event.currentTarget;
 
     const parsed = v.safeParse(

@@ -52,7 +52,7 @@ export const ActiveTaskColumn: Component = () => {
 
   return (
     <div class="flex flex-col gap-4">
-      <Show when={board().activeTaskId}>
+      <Show when={board().activeTaskId} keyed>
         <ActiveTaskProvider>
           <ActiveTaskTaskActionMenu />
           <VotingForm />
@@ -80,6 +80,7 @@ const VotingForm: Component = () => {
   const participant = useCurrentParticipant();
 
   const [pendingVote, setPendingVote] = createSignal<FibonacciValue | null>(null);
+  let latestRequest = 0;
 
   const userVote = createMemo<Vote | undefined>(
     () => {
@@ -95,7 +96,6 @@ const VotingForm: Component = () => {
   const selectedVote = () => pendingVote() ?? userVote()?.vote ?? null;
 
   const onChange: ComponentProps<"form">["onChange"] = (event) => {
-    event.preventDefault();
     const formData = new FormData(event.currentTarget);
     const parsed = v.safeParse(
       v.object({ vote: fibonacciValueSchema }),
@@ -107,9 +107,12 @@ const VotingForm: Component = () => {
     }
 
     const nextVote = parsed.output.vote;
+    const requestId = ++latestRequest;
     setPendingVote(nextVote);
     void store.castVote(activeTask().id, nextVote).finally(() => {
-      setPendingVote(null);
+      if (latestRequest === requestId) {
+        setPendingVote(null);
+      }
     });
   };
 
@@ -194,6 +197,9 @@ const MoveToReadyDialog: Component = () => {
   const [error, setError] = createSignal<string | null>(null);
 
   const onSave = async () => {
+    if (saving()) {
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
@@ -262,6 +268,9 @@ const ResetDialog: Component = () => {
   const [error, setError] = createSignal<string | null>(null);
 
   const onSave = async () => {
+    if (saving()) {
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
@@ -313,6 +322,9 @@ const MoveToFinishedDialog: Component = () => {
 
   const onSubmit: ComponentProps<"form">["onSubmit"] = async (event) => {
     event.preventDefault();
+    if (submitting()) {
+      return;
+    }
     const form = event.currentTarget;
 
     const parsed = v.safeParse(
@@ -388,20 +400,23 @@ type TaskEstimateInputProps = {
 };
 
 const TaskEstimateInput: Component<TaskEstimateInputProps> = (props) => {
+  const fieldId = createUniqueId();
+  const errorId = `${fieldId}-error`;
+
   return (
     <>
-      <FieldsetLabel for="text">{m.tasks_fields_estimate()}</FieldsetLabel>
+      <FieldsetLabel for={fieldId}>{m.tasks_fields_estimate()}</FieldsetLabel>
       <Input
-        id="estimate"
+        id={fieldId}
         name="estimate"
         required
         width="full"
         type="number"
         min={0}
-        value={props.initialValue}
-        {...getInvalidProps("estimate", props.issues)}
+        defaultValue={props.initialValue}
+        {...getInvalidProps("estimate", props.issues, errorId)}
       />
-      <FieldError id="estimate-error" message={props.issues?.errors?.estimate} />
+      <FieldError id={errorId} message={props.issues?.errors?.estimate} />
     </>
   );
 };

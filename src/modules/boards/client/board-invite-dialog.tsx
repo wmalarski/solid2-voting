@@ -83,6 +83,9 @@ export const BoardInviteDialog: Component<InviteDialogProps> = (props) => {
 
   const onSubmit: ComponentProps<"form">["onSubmit"] = async (event) => {
     event.preventDefault();
+    if (submitting()) {
+      return;
+    }
     const form = event.currentTarget;
     const formData = new FormData(form);
     const maxUsesRaw = getFormString(formData, "maxUses");
@@ -126,6 +129,9 @@ export const BoardInviteDialog: Component<InviteDialogProps> = (props) => {
   };
 
   const onRevoke = async (inviteId: string) => {
+    if (revokingId() !== null) {
+      return;
+    }
     setRevokingId(inviteId);
     setListError(null);
     try {

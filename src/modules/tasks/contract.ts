@@ -16,6 +16,15 @@ export type Task = {
   createdAt: number;
 };
 
+export const taskSchema = v.object({
+  id: v.string(),
+  text: v.string(),
+  estimate: v.nullable(v.number()),
+  status: v.picklist([TODO_TASK_STATUS, DONE_TASK_STATUS]),
+  position: v.number(),
+  createdAt: v.number(),
+});
+
 export const taskTextSchema = v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(1000));
 
 export const taskTextsSchema = v.pipe(v.array(taskTextSchema), v.minLength(1), v.maxLength(200));
