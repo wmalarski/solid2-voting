@@ -14,10 +14,10 @@ export default defineConfig({
   },
   lint: lintConfig,
   plugins: [
+    cloudflare({ viteEnvironment: { name: "ssr" } }),
     paraglideVitePlugin({ project: "./project.inlang" }),
-    solid({ diagnostics: true }),
+    solid({ diagnostics: true, start: true, ssr: true }),
     tailwindcss(),
-    cloudflare(),
   ],
   build: {
     sourcemap: false,

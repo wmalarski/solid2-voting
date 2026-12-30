@@ -23,14 +23,14 @@ The page will reload if you make edits.<br>
 
 ### `npm run build`
 
-Builds the app for production to the `dist` folder.<br>
-It correctly bundles Solid in production mode and optimizes the build for the best performance.
+Builds the Solid start-mode app as a Cloudflare Worker, with client assets and the SSR Worker bundle written to `.cloudflare/output`.
 
-The build is minified and the filenames include the hashes.<br>
-Your app is ready to be deployed!
+### `npm run preview`
+
+Runs the built Worker locally in workerd.
 
 ## Deployment
 
-You can deploy the `dist` folder to any static host provider (netlify, surge, now, etc.)
+The app is deployed as a single Cloudflare Worker using Solid's SSR start mode. Run `npm run deploy` to build and deploy with `cf`.
 
 ## This project was created with the [Solid CLI](https://github.com/solidjs-community/solid-cli)
