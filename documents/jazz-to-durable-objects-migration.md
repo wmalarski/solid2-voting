@@ -1,6 +1,6 @@
 # Migrating from Jazz to Cloudflare Durable Objects
 
-Status: **planned / not yet implemented**
+Status: **implemented**
 
 This document is the reference plan for replacing the `jazz-tools` integration with
 Cloudflare-native Durable Objects (DOs). Agents working on this migration should read this

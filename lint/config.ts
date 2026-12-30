@@ -76,12 +76,7 @@ export const lintConfig = {
     "e18e/prefer-static-collator": "error",
   },
   options: { typeAware: true, typeCheck: true },
-  ignorePatterns: [
-    "worker-configuration.d.ts",
-    "src/integrations/jazz/jazz.generated.ts",
-    "src/paraglide/**",
-    ".agents/**",
-  ],
+  ignorePatterns: ["worker-configuration.d.ts", "src/paraglide/**", ".agents/**"],
   overrides: [
     {
       files: ["vite.config.ts", "cloudflare.config.ts"],
