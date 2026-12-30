@@ -23,11 +23,6 @@ export const parseFormValidationError = (issues: v.BaseIssue<unknown>[]): FormIs
   return { errors, success: false };
 };
 
-export const getFormString = (formData: FormData, key: string): string => {
-  const value = formData.get(key);
-  return typeof value === "string" ? value.trim() : "";
-};
-
 export const getInvalidProps = (key: string, issues?: FormIssues, errorId = `${key}-error`) => {
   const isInvalid = Boolean(issues?.errors?.[key]);
 

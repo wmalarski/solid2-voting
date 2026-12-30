@@ -1,6 +1,5 @@
 import type { ComponentProps } from "@solidjs/web";
 import { useNavigate } from "@solidjs/router";
-import { decode } from "decode-formdata";
 import {
   type Component,
   createSignal,
@@ -41,7 +40,7 @@ import { TrashIcon } from "~/ui/icons/trash-icon";
 import { Input } from "~/ui/input/input";
 import { List, ListRow } from "~/ui/list/list";
 import { LoadingFallback } from "~/modules/fallbacks/client/loading-fallback";
-import { getFormString, type FormIssues, parseFormValidationError } from "~/ui/utils/forms";
+import { type FormIssues, parseFormValidationError, transformFormData } from "~/ui/utils/forms";
 import {
   BoardTasksTextarea,
   boardTasksTextareaSchema,
@@ -160,12 +159,14 @@ const CreateBoardDialog: Component = () => {
     const form = event.currentTarget;
 
     const parsed = v.safeParse(
-      v.object({
-        title: boardTitleSchema,
-        username: participantNameSchema,
-        tasks: boardTasksTextareaSchema,
-      }),
-      decode(new FormData(form)),
+      transformFormData(
+        v.object({
+          title: boardTitleSchema,
+          username: participantNameSchema,
+          tasks: boardTasksTextareaSchema,
+        }),
+      ),
+      new FormData(form),
     );
 
     if (!parsed.success) {
@@ -270,9 +271,11 @@ const JoinBoardDialog: Component = () => {
   const onSubmit: ComponentProps<"form">["onSubmit"] = (event) => {
     event.preventDefault();
     const form = event.currentTarget;
-    const formData = new FormData(form);
-    const code = getFormString(formData, "code");
-    const target = parseInviteInput(code);
+    const parsed = v.safeParse(
+      transformFormData(v.object({ code: v.string() })),
+      new FormData(form),
+    );
+    const target = parsed.success ? parseInviteInput(parsed.output.code) : null;
     if (!target) {
       setError(m.boards_join_invalid());
       return;
@@ -408,7 +411,10 @@ const UpdateBoardDialog: Component<UpdateBoardDialogProps> = (props) => {
     }
     const form = event.currentTarget;
 
-    const parsed = v.safeParse(v.object({ title: boardTitleSchema }), decode(new FormData(form)));
+    const parsed = v.safeParse(
+      transformFormData(v.object({ title: boardTitleSchema })),
+      new FormData(form),
+    );
 
     if (!parsed.success) {
       setIssues(parseFormValidationError(parsed.issues));

@@ -20,10 +20,33 @@ import {
   DialogTrigger,
 } from "~/ui/dialog/dialog";
 import { Fieldset, FieldsetLabel } from "~/ui/fieldset/fieldset";
-import { getFormString } from "~/ui/utils/forms";
 import { FormError } from "~/ui/form-error/form-error";
 import { LinkIcon } from "~/ui/icons/link-icon";
 import { Input } from "~/ui/input/input";
+import { transformFormData } from "~/ui/utils/forms";
+
+const inviteFormSchema = v.pipe(
+  transformFormData(
+    v.object({
+      maxUses: v.optional(v.nullable(v.number())),
+      expiresAt: v.optional(v.string()),
+    }),
+    { numbers: ["maxUses"] },
+  ),
+  v.transform(({ maxUses, expiresAt }) => {
+    const expiresRaw = expiresAt?.trim() ?? "";
+    return {
+      maxUses: maxUses ?? null,
+      validTo: expiresRaw === "" ? null : Date.parse(expiresRaw),
+    };
+  }),
+  createInviteCommandSchema,
+  v.check(
+    (input: v.InferOutput<typeof createInviteCommandSchema>) =>
+      input.validTo == null || input.validTo > Date.now(),
+    () => m.invites_expires_at_invalid(),
+  ),
+);
 
 type InviteDialogProps = {
   boardId: string;
@@ -31,9 +54,53 @@ type InviteDialogProps = {
 
 export const BoardInviteDialog: Component<InviteDialogProps> = (props) => {
   const dialogId = createUniqueId();
-  const formId = createUniqueId();
-
   const [openToken, setOpenToken] = createSignal(0);
+
+  const onClose: ComponentProps<"dialog">["onClose"] = (event) => {
+    if (event.currentTarget instanceof HTMLDialogElement && event.currentTarget.open) {
+      return;
+    }
+    setOpenToken(0);
+  };
+
+  const onTriggerClick = () => {
+    setOpenToken((current) => current + 1);
+  };
+
+  return (
+    <>
+      <DialogTrigger color="secondary" for={dialogId} onClick={onTriggerClick}>
+        <LinkIcon class="size-4" />
+        {m.invites_manage()}
+      </DialogTrigger>
+      <Dialog id={dialogId} onClose={onClose}>
+        <DialogBox>
+          <DialogTitle>{m.invites_title()}</DialogTitle>
+          <DialogDescription>{m.invites_description()}</DialogDescription>
+
+          <Show when={openToken()} keyed>
+            <BoardInviteForm boardId={props.boardId} />
+          </Show>
+
+          <DialogActions>
+            <DialogClose />
+          </DialogActions>
+        </DialogBox>
+        <DialogBackdrop />
+      </Dialog>
+    </>
+  );
+};
+
+type BoardInviteFormProps = {
+  boardId: string;
+};
+
+const BoardInviteForm: Component<BoardInviteFormProps> = (props) => {
+  const formId = createUniqueId();
+  const maxUsesId = createUniqueId();
+  const expiresAtId = createUniqueId();
+
   const [createdInvites, setCreatedInvites] = createSignal<Invite[]>([]);
   const [formError, setFormError] = createSignal<string | null>(null);
   const [submitting, setSubmitting] = createSignal(false);
@@ -41,41 +108,14 @@ export const BoardInviteDialog: Component<InviteDialogProps> = (props) => {
   const [copied, setCopied] = createSignal(false);
   const [copyError, setCopyError] = createSignal<string | null>(null);
 
-  let formElement: HTMLFormElement | undefined;
   let disposed = false;
   let createController: AbortController | null = null;
-  let createRequestId = 0;
-
-  const resetFormState = () => {
-    createRequestId += 1;
-    createController?.abort();
-    createController = null;
-    setSubmitting(false);
-    setCreatedInvites([]);
-    setFormError(null);
-    setCopyError(null);
-    setCreatedUrl(null);
-    setCopied(false);
-    formElement?.reset();
-  };
-
-  const onClose: ComponentProps<"dialog">["onClose"] = (event) => {
-    if (event.currentTarget instanceof HTMLDialogElement && event.currentTarget.open) {
-      return;
-    }
-    resetFormState();
-    setOpenToken(0);
-  };
 
   onSettled(() => () => {
     disposed = true;
     createController?.abort();
+    createController = null;
   });
-
-  const onTriggerClick = () => {
-    resetFormState();
-    setOpenToken((current) => current + 1);
-  };
 
   const onSubmit: ComponentProps<"form">["onSubmit"] = async (event) => {
     event.preventDefault();
@@ -83,27 +123,16 @@ export const BoardInviteDialog: Component<InviteDialogProps> = (props) => {
       return;
     }
     const form = event.currentTarget;
-    const formData = new FormData(form);
-    const maxUsesRaw = getFormString(formData, "maxUses");
-    const expiresRaw = getFormString(formData, "expiresAt");
 
     setFormError(null);
 
-    const parsed = v.safeParse(createInviteCommandSchema, {
-      maxUses: maxUsesRaw === "" ? null : Number(maxUsesRaw),
-      validTo: expiresRaw === "" ? null : Date.parse(expiresRaw),
-    });
+    const parsed = v.safeParse(inviteFormSchema, new FormData(form));
     if (!parsed.success) {
       setFormError(parsed.issues[0]?.message ?? m.validation_invalid());
       return;
     }
     const { maxUses = null, validTo = null } = parsed.output;
-    if (validTo !== null && validTo <= Date.now()) {
-      setFormError(m.invites_expires_at_invalid());
-      return;
-    }
 
-    const requestId = ++createRequestId;
     const controller = new AbortController();
     createController?.abort();
     createController = controller;
@@ -114,7 +143,7 @@ export const BoardInviteDialog: Component<InviteDialogProps> = (props) => {
         { maxUses, validTo },
         controller.signal,
       );
-      if (disposed || requestId !== createRequestId) {
+      if (controller.signal.aborted) {
         return;
       }
       const url = `${window.location.origin}${buildInviteJoinPath(props.boardId, result.secret)}`;
@@ -124,15 +153,13 @@ export const BoardInviteDialog: Component<InviteDialogProps> = (props) => {
       setCreatedInvites((current) => [result.invite, ...current]);
       form.reset();
     } catch (error) {
-      if (disposed || requestId !== createRequestId || isAbortError(error)) {
+      if (controller.signal.aborted || isAbortError(error)) {
         return;
       }
       setFormError(getErrorMessage(error));
     } finally {
       if (createController === controller) {
         createController = null;
-      }
-      if (!disposed && requestId === createRequestId) {
         setSubmitting(false);
       }
     }
@@ -161,79 +188,38 @@ export const BoardInviteDialog: Component<InviteDialogProps> = (props) => {
 
   return (
     <>
-      <DialogTrigger color="secondary" for={dialogId} onClick={onTriggerClick}>
-        <LinkIcon class="size-4" />
-        {m.invites_manage()}
-      </DialogTrigger>
-      <Dialog id={dialogId} onClose={onClose}>
-        <DialogBox>
-          <DialogTitle>{m.invites_title()}</DialogTitle>
-          <DialogDescription>{m.invites_description()}</DialogDescription>
-
-          <Show when={createdUrl()}>
-            {(url) => (
-              <div class="flex flex-col gap-2">
-                <Alert color="success">
-                  <AlertIcon variant="success" />
-                  <span>{m.invites_created()}</span>
-                </Alert>
-                <div class="flex gap-2">
-                  <Input readonly width="full" value={url()} aria-label={m.invites_link()} />
-                  <Button type="button" color="primary" onClick={() => void onCopy()}>
-                    {copied() ? m.invites_copied() : m.invites_copy()}
-                  </Button>
-                </div>
-                <FormError message={copyError() ?? undefined} />
-              </div>
-            )}
-          </Show>
-
-          <FormError message={formError() ?? undefined} />
-          <form
-            id={formId}
-            ref={(element) => {
-              formElement = element;
-            }}
-            onSubmit={onSubmit}
-          >
-            <Fieldset>
-              <FieldsetLabel for={`${dialogId}-max-uses`}>{m.invites_max_uses()}</FieldsetLabel>
-              <Input
-                id={`${dialogId}-max-uses`}
-                name="maxUses"
-                type="number"
-                min={1}
-                max={100_000}
-                width="full"
-              />
-              <FieldsetLabel for={`${dialogId}-expires-at`}>{m.invites_expires_at()}</FieldsetLabel>
-              <Input
-                id={`${dialogId}-expires-at`}
-                name="expiresAt"
-                type="datetime-local"
-                width="full"
-              />
-              <Button
-                color="primary"
-                type="submit"
-                isLoading={submitting()}
-                disabled={submitting()}
-              >
-                {m.invites_create()}
+      <Show when={createdUrl()}>
+        {(url) => (
+          <div class="flex flex-col gap-2">
+            <Alert color="success">
+              <AlertIcon variant="success" />
+              <span>{m.invites_created()}</span>
+            </Alert>
+            <div class="flex gap-2">
+              <Input readonly width="full" value={url()} aria-label={m.invites_link()} />
+              <Button type="button" color="primary" onClick={() => void onCopy()}>
+                {copied() ? m.invites_copied() : m.invites_copy()}
               </Button>
-            </Fieldset>
-          </form>
+            </div>
+            <FormError message={copyError() ?? undefined} />
+          </div>
+        )}
+      </Show>
 
-          <Show when={openToken()} keyed>
-            <BoardInvitesList boardId={props.boardId} createdInvites={createdInvites()} />
-          </Show>
+      <FormError message={formError() ?? undefined} />
+      <form id={formId} onSubmit={onSubmit}>
+        <Fieldset>
+          <FieldsetLabel for={maxUsesId}>{m.invites_max_uses()}</FieldsetLabel>
+          <Input id={maxUsesId} name="maxUses" type="number" min={1} max={100_000} width="full" />
+          <FieldsetLabel for={expiresAtId}>{m.invites_expires_at()}</FieldsetLabel>
+          <Input id={expiresAtId} name="expiresAt" type="datetime-local" width="full" />
+          <Button color="primary" type="submit" isLoading={submitting()} disabled={submitting()}>
+            {m.invites_create()}
+          </Button>
+        </Fieldset>
+      </form>
 
-          <DialogActions>
-            <DialogClose />
-          </DialogActions>
-        </DialogBox>
-        <DialogBackdrop />
-      </Dialog>
+      <BoardInvitesList boardId={props.boardId} createdInvites={createdInvites()} />
     </>
   );
 };

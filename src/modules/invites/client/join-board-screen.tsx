@@ -1,6 +1,5 @@
 import type { ComponentProps } from "@solidjs/web";
 import { useNavigate, useParams } from "@solidjs/router";
-import { decode } from "decode-formdata";
 import {
   type Component,
   createMemo,
@@ -25,7 +24,7 @@ import { Alert, AlertIcon } from "~/ui/alert/alert";
 import { Button } from "~/ui/button/button";
 import { Fieldset } from "~/ui/fieldset/fieldset";
 import { FormError } from "~/ui/form-error/form-error";
-import { type FormIssues, parseFormValidationError } from "~/ui/utils/forms";
+import { type FormIssues, parseFormValidationError, transformFormData } from "~/ui/utils/forms";
 import { fetchInvitePreview } from "./invite-api";
 import type { InvitePreview } from "../contract";
 
@@ -135,8 +134,8 @@ const JoinBoardForm: Component<JoinBoardFormProps> = (props) => {
     }
     const form = event.currentTarget;
     const parsed = v.safeParse(
-      v.object({ username: participantNameSchema }),
-      decode(new FormData(form)),
+      transformFormData(v.object({ username: participantNameSchema })),
+      new FormData(form),
     );
 
     if (!parsed.success) {

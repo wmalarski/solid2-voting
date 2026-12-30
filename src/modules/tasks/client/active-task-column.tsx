@@ -1,5 +1,4 @@
 import type { ComponentProps } from "@solidjs/web";
-import { decode } from "decode-formdata";
 import {
   type Component,
   createMemo,
@@ -45,7 +44,12 @@ import { ArrowRightIcon } from "~/ui/icons/arrow-right-icon";
 import { RotateCwIcon } from "~/ui/icons/rotate-cw-icon";
 import { Input } from "~/ui/input/input";
 import { ToggleButton, ToggleButtonGroup } from "~/ui/toggle-button/toggle-button";
-import { type FormIssues, getInvalidProps, parseFormValidationError } from "~/ui/utils/forms";
+import {
+  type FormIssues,
+  getInvalidProps,
+  parseFormValidationError,
+  transformFormData,
+} from "~/ui/utils/forms";
 import { ActiveTaskContext, ActiveTaskProvider } from "./contexts/active-task-context";
 import { TaskActionMenu } from "./task-action-menu";
 import {
@@ -107,10 +111,9 @@ const VotingForm: Component = () => {
   const selectedVote = () => pendingVote() ?? userVote()?.vote ?? null;
 
   const onChange: ComponentProps<"form">["onChange"] = (event) => {
-    const formData = new FormData(event.currentTarget);
     const parsed = v.safeParse(
-      v.object({ vote: fibonacciValueSchema }),
-      decode(formData, { numbers: ["vote"] }),
+      transformFormData(v.object({ vote: fibonacciValueSchema }), { numbers: ["vote"] }),
+      new FormData(event.currentTarget),
     );
 
     if (!parsed.success) {
@@ -401,8 +404,10 @@ const MoveToFinishedDialog: Component = () => {
     const form = event.currentTarget;
 
     const parsed = v.safeParse(
-      v.object({ estimate: fibonacciValueSchema }),
-      decode(new FormData(form), { numbers: ["estimate"] }),
+      transformFormData(v.object({ estimate: fibonacciValueSchema }), {
+        numbers: ["estimate"],
+      }),
+      new FormData(form),
     );
 
     if (!parsed.success) {

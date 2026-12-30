@@ -1,5 +1,4 @@
 import type { ComponentProps } from "@solidjs/web";
-import { decode } from "decode-formdata";
 import { type Component, createSignal, createUniqueId, For, useContext } from "solid-js";
 import * as v from "valibot";
 import { m } from "~/paraglide/messages.js";
@@ -20,7 +19,7 @@ import { Fieldset } from "~/ui/fieldset/fieldset";
 import { FormError } from "~/ui/form-error/form-error";
 import { ArrowRightIcon } from "~/ui/icons/arrow-right-icon";
 import { PlusIcon } from "~/ui/icons/plus-icon";
-import { type FormIssues, parseFormValidationError } from "~/ui/utils/forms";
+import { type FormIssues, parseFormValidationError, transformFormData } from "~/ui/utils/forms";
 import { BoardTasksTextarea, boardTasksTextareaSchema } from "~/modules/boards/client/board-fields";
 import type { Task } from "../contract";
 import { TaskActionMenu } from "./task-action-menu";
@@ -108,8 +107,8 @@ const InsertTasksDialog: Component = () => {
     const form = event.currentTarget;
 
     const parsed = v.safeParse(
-      v.object({ tasks: boardTasksTextareaSchema }),
-      decode(new FormData(form)),
+      transformFormData(v.object({ tasks: boardTasksTextareaSchema })),
+      new FormData(form),
     );
 
     if (!parsed.success) {
