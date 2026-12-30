@@ -59,9 +59,12 @@ export default defineConfig(({ mode }) => ({
         plugins: [
           cloudflareTest({
             config: true,
-            main: "./src/worker.ts",
+            main: "./src/worker/worker.ts",
             miniflare: {
               compatibilityFlags: ["enable_nodejs_inspector_module"],
+              bindings: {
+                SESSION_SECRET: "test-session-secret-that-is-long-enough-for-hmac",
+              },
             },
           }),
           ...appPlugins(true),

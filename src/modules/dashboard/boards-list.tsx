@@ -4,7 +4,7 @@ import { createSignal, createUniqueId, For, Loading, type Component } from "soli
 import * as v from "valibot";
 import { m } from "~/paraglide/messages.js";
 import { useSessionOrThrow } from "~/integrations/jazz/auth-provider";
-import { TODO_TASK_STATUS } from "~/integrations/jazz/constants";
+import { TODO_TASK_STATUS } from "~/modules/tasks/task";
 import { createSubscribeAllStore } from "~/integrations/jazz/create-subscribe-all-store";
 import { useJazzContext } from "~/integrations/jazz/provider";
 import { app, type BoardInstance } from "~/integrations/jazz/app";
@@ -56,7 +56,7 @@ type BoardsListItemProps = {
 };
 
 const BoardsListItem: Component<BoardsListItemProps> = (props) => {
-  const [_boardId, { setBoard }] = useBoardIdContext();
+  const [, { setBoard }] = useBoardIdContext();
 
   const onOpenClick = () => {
     setBoard(props.board.id);
@@ -77,7 +77,7 @@ const BoardsListItem: Component<BoardsListItemProps> = (props) => {
 const CreateBoardDialog: Component = () => {
   const jazz = useJazzContext();
   const session = useSessionOrThrow();
-  const [_boardId, { setBoard }] = useBoardIdContext();
+  const [, { setBoard }] = useBoardIdContext();
 
   const formId = createUniqueId();
   const dialogId = createUniqueId();

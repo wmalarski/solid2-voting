@@ -1,3 +1,4 @@
+import { configs as sonarjsConfigs } from "eslint-plugin-sonarjs";
 import solidV2Strict from "eslint-plugin-solid/configs/v2-strict";
 import type { OxlintConfig } from "vite-plus/lint";
 
@@ -7,6 +8,7 @@ export const lintConfig = {
     "eslint-plugin-solid",
     { name: "e18e", specifier: "@e18e/eslint-plugin" },
     { name: "paraglide", specifier: "@inlang/paraglide-js/eslint" },
+    { name: "sonarjs", specifier: "eslint-plugin-sonarjs" },
   ],
   plugins: ["unicorn", "typescript", "oxc", "import", "jsx-a11y", "vitest", "node"],
   categories: { correctness: "error" },
@@ -43,6 +45,8 @@ export const lintConfig = {
     "unicorn/prefer-set-has": "error",
     "node/no-process-env": "error",
     "paraglide/no-dynamic-message-access": ["error", { messageModuleDirectories: ["paraglide"] }],
+    // `eslint-plugin-sonarjs` recommended config.
+    ...sonarjsConfigs.recommended.rules,
     // `@e18e/eslint-plugin` recommended config. Oxlint does not expose the
     // plugin's ESLint configs, so the rules are listed explicitly.
     "e18e/prefer-array-at": "error",

@@ -11,7 +11,7 @@ import {
 } from "solid-js";
 import * as v from "valibot";
 import { m } from "~/paraglide/messages.js";
-import { DONE_TASK_STATUS, TODO_TASK_STATUS } from "~/integrations/jazz/constants";
+import { DONE_TASK_STATUS, TODO_TASK_STATUS } from "~/modules/tasks/task";
 import { useJazzContext } from "~/integrations/jazz/provider";
 import { app, type ParticipantInstance, type VoteInstance } from "~/integrations/jazz/app";
 import { AlertDialog } from "~/ui/alert-dialog/alert-dialog";

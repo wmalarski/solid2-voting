@@ -3,7 +3,7 @@ import { decode } from "decode-formdata";
 import { type Component, createSignal, createUniqueId, For } from "solid-js";
 import * as v from "valibot";
 import { m } from "~/paraglide/messages.js";
-import { TODO_TASK_STATUS } from "~/integrations/jazz/constants";
+import { TODO_TASK_STATUS } from "~/modules/tasks/task";
 import { createSubscribeAllStore } from "~/integrations/jazz/create-subscribe-all-store";
 import { useJazzContext } from "~/integrations/jazz/provider";
 import { app, type TaskInstance } from "~/integrations/jazz/app";

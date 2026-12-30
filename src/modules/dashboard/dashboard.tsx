@@ -35,7 +35,7 @@ const Router: Component = () => {
 };
 
 const TasksGrid: Component = () => {
-  const [_boardId, { setBoard }] = useBoardIdContext();
+  const [, { setBoard }] = useBoardIdContext();
 
   const onBackClick = () => {
     setBoard(null);

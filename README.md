@@ -29,6 +29,10 @@ Builds the Solid start-mode app as a Cloudflare Worker, with client assets and t
 
 Runs the built Worker locally in workerd.
 
+## Local development
+
+API requests sign session cookies with the `SESSION_SECRET` Worker secret binding. For local development, set a long random `SESSION_SECRET` in the git-ignored `.env` file (for example, `openssl rand -base64 32`). Deployed Workers must configure `SESSION_SECRET` as a Worker secret as well.
+
 ## Deployment
 
 The app is deployed as a single Cloudflare Worker using Solid's SSR start mode. Run `npm run deploy` to build and deploy with `cf`.
