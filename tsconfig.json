@@ -16,7 +16,11 @@
     // Type Checking & Safety
     "strict": true,
     "skipLibCheck": true,
-    "types": ["vite-plus/client"],
+    "types": [
+      "vite-plus/client",
+      "@cloudflare/vitest-plugin/types",
+      "@solidjs/vite-plugin/virtual-modules"
+    ],
 
     // Paths
     "paths": {

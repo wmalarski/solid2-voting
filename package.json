@@ -15,6 +15,10 @@
     "knip": "knip",
     "prepare": "vp config",
     "preview": "vp preview",
+    "test": "vp test",
+    "test:browser": "vp test --project browser",
+    "test:worker": "vp test --project worker",
+    "test:watch": "vp test watch",
     "check:i18n": "inlang check --project ./project.inlang"
   },
   "dependencies": {
@@ -29,20 +33,25 @@
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^2.2.3",
+    "@cloudflare/vitest-plugin": "^1.13.2",
     "@e18e/eslint-plugin": "^0.8.1",
     "@inlang/cli": "^3.9.1",
     "@inlang/paraglide-js": "^3.5.1",
     "@solidjs/diagnostics": "^2.0.6",
     "@solidjs/vite-plugin": "^3.0.1",
     "@types/node": "^26.6.12",
+    "@vitest/browser-playwright": "5.1.2",
+    "axe-core": "^4.14.1",
     "cf": "1.4.0",
     "daisyui": "^5.8.3",
     "eslint-plugin-solid": "^0.20.1",
     "knip": "^6.59.0",
+    "playwright": "^1.66.1",
     "tailwind-lint": "^0.17.3",
     "typescript": "~7.1.2",
     "vite": "catalog:",
-    "vite-plus": "catalog:"
+    "vite-plus": "catalog:",
+    "vitest": "5.1.2"
   },
   "packageManager": "pnpm@11.9.0"
 }
