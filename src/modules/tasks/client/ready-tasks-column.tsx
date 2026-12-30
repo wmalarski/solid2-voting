@@ -90,10 +90,13 @@ const InsertTasksDialog: Component = () => {
   const [submitting, setSubmitting] = createSignal(false);
 
   let formElement: HTMLFormElement | undefined;
+  let requestId = 0;
 
   const resetDialog = () => {
+    requestId += 1;
     setIssues(undefined);
     setApiError(null);
+    setSubmitting(false);
     formElement?.reset();
   };
 
@@ -114,11 +117,15 @@ const InsertTasksDialog: Component = () => {
       return;
     }
 
+    const currentRequestId = ++requestId;
     setIssues(undefined);
     setApiError(null);
     setSubmitting(true);
     try {
       const result = await store.addTasks(parsed.output.tasks);
+      if (currentRequestId !== requestId) {
+        return;
+      }
       if (result.ok) {
         form.reset();
         closeDialog(dialogId);
@@ -126,7 +133,9 @@ const InsertTasksDialog: Component = () => {
         setApiError(result.error);
       }
     } finally {
-      setSubmitting(false);
+      if (currentRequestId === requestId) {
+        setSubmitting(false);
+      }
     }
   };
 

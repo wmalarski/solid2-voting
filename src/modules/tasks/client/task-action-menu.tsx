@@ -92,7 +92,11 @@ const DeleteTaskDialog: Component<DeleteTaskDialogProps> = (props) => {
   const [deleting, setDeleting] = createSignal(false);
   const [error, setError] = createSignal<string | null>(null);
 
+  let requestId = 0;
+
   const resetDialog = () => {
+    requestId += 1;
+    setDeleting(false);
     setError(null);
   };
 
@@ -100,17 +104,23 @@ const DeleteTaskDialog: Component<DeleteTaskDialogProps> = (props) => {
     if (deleting()) {
       return;
     }
+    const currentRequestId = ++requestId;
     setDeleting(true);
     setError(null);
     try {
       const result = await store.deleteTask(props.taskId);
+      if (currentRequestId !== requestId) {
+        return;
+      }
       if (result.ok) {
         closeDialog(props.dialogId);
       } else {
         setError(result.error);
       }
     } finally {
-      setDeleting(false);
+      if (currentRequestId === requestId) {
+        setDeleting(false);
+      }
     }
   };
 
@@ -144,10 +154,13 @@ const UpdateTaskDialog: Component<UpdateTaskDialogProps> = (props) => {
   const [submitting, setSubmitting] = createSignal(false);
 
   let formElement: HTMLFormElement | undefined;
+  let requestId = 0;
 
   const resetDialog = () => {
+    requestId += 1;
     setIssues(undefined);
     setApiError(null);
+    setSubmitting(false);
     formElement?.reset();
   };
 
@@ -168,11 +181,15 @@ const UpdateTaskDialog: Component<UpdateTaskDialogProps> = (props) => {
       return;
     }
 
+    const currentRequestId = ++requestId;
     setIssues(undefined);
     setApiError(null);
     setSubmitting(true);
     try {
       const result = await store.updateTask(props.task.id, parsed.output.text);
+      if (currentRequestId !== requestId) {
+        return;
+      }
       if (result.ok) {
         form.reset();
         closeDialog(props.dialogId);
@@ -180,7 +197,9 @@ const UpdateTaskDialog: Component<UpdateTaskDialogProps> = (props) => {
         setApiError(result.error);
       }
     } finally {
-      setSubmitting(false);
+      if (currentRequestId === requestId) {
+        setSubmitting(false);
+      }
     }
   };
 

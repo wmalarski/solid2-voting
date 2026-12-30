@@ -101,6 +101,10 @@ export const BoardInviteDialog: Component<InviteDialogProps> = (props) => {
     createRequestId += 1;
     createController?.abort();
     createController = null;
+    for (const controller of revokeControllers.values()) {
+      controller.abort();
+    }
+    revokeControllers.clear();
     setSubmitting(false);
     setLoading(false);
     setInvites([]);
@@ -228,14 +232,14 @@ export const BoardInviteDialog: Component<InviteDialogProps> = (props) => {
     setListError(null);
     try {
       const revoked = await revokeBoardInvite(props.boardId, inviteId, controller.signal);
-      if (disposed) {
+      if (disposed || revokeControllers.get(inviteId) !== controller) {
         return;
       }
       setInvites((current) =>
         current.map((invite) => (invite.id === revoked.id ? revoked : invite)),
       );
     } catch (error) {
-      if (disposed || isAbortError(error)) {
+      if (disposed || revokeControllers.get(inviteId) !== controller || isAbortError(error)) {
         return;
       }
       setListError(getErrorMessage(error));

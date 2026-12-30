@@ -324,7 +324,7 @@ export function createBoardStore(boardId: () => string, onDeleted?: (boardId: st
     if (disposed || state.status !== "connected") {
       return { ok: false, error: m.error_board_not_connected() };
     }
-    if (actionInFlight) {
+    if (actionInFlight || state.pendingActions > 0) {
       return { ok: false, error: m.error_action_in_progress() };
     }
     actionInFlight = true;

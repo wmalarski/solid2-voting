@@ -91,6 +91,8 @@ export function createBoardsStore() {
         draft.boards.filter((candidate) => candidate.id !== boardId),
         "id",
       )(draft.boards);
+      draft.status = "ready";
+      draft.error = null;
     });
   };
 

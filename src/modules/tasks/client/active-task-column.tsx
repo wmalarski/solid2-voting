@@ -201,33 +201,64 @@ const ParticipantsListItem: Component<ParticipantsListItemProps> = (props) => {
   );
 };
 
+function createRequestGuard() {
+  let generation = 0;
+  return {
+    start: () => ++generation,
+    reset: () => {
+      generation += 1;
+    },
+    isCurrent: (requestId: number) => requestId === generation,
+  };
+}
+
+function createAsyncDialogState() {
+  const [loading, setLoading] = createSignal(false);
+  const [error, setError] = createSignal<string | null>(null);
+  const requestGuard = createRequestGuard();
+  const reset = () => {
+    requestGuard.reset();
+    setLoading(false);
+    setError(null);
+  };
+  return { error, loading, requestGuard, reset, setError, setLoading };
+}
+
 const MoveToReadyDialog: Component = () => {
   const store = useContext(BoardStoreContext);
   const activeTask = useContext(ActiveTaskContext);
   const dialogId = createUniqueId();
 
-  const [saving, setSaving] = createSignal(false);
-  const [error, setError] = createSignal<string | null>(null);
-
-  const resetDialog = () => {
-    setError(null);
-  };
+  const {
+    loading: saving,
+    setLoading: setSaving,
+    error,
+    setError,
+    requestGuard,
+    reset: resetDialog,
+  } = createAsyncDialogState();
 
   const onSave = async () => {
     if (saving()) {
       return;
     }
+    const requestId = requestGuard.start();
     setSaving(true);
     setError(null);
     try {
       const result = await store.moveTaskToReady(activeTask().id);
+      if (!requestGuard.isCurrent(requestId)) {
+        return;
+      }
       if (result.ok) {
         closeDialog(dialogId);
       } else {
         setError(result.error);
       }
     } finally {
-      setSaving(false);
+      if (requestGuard.isCurrent(requestId)) {
+        setSaving(false);
+      }
     }
   };
 
@@ -282,28 +313,36 @@ const ResetDialog: Component = () => {
   const activeTask = useContext(ActiveTaskContext);
   const dialogId = createUniqueId();
 
-  const [saving, setSaving] = createSignal(false);
-  const [error, setError] = createSignal<string | null>(null);
-
-  const resetDialog = () => {
-    setError(null);
-  };
+  const {
+    loading: saving,
+    setLoading: setSaving,
+    error,
+    setError,
+    requestGuard,
+    reset: resetDialog,
+  } = createAsyncDialogState();
 
   const onSave = async () => {
     if (saving()) {
       return;
     }
+    const requestId = requestGuard.start();
     setSaving(true);
     setError(null);
     try {
       const result = await store.resetVotes(activeTask().id);
+      if (!requestGuard.isCurrent(requestId)) {
+        return;
+      }
       if (result.ok) {
         closeDialog(dialogId);
       } else {
         setError(result.error);
       }
     } finally {
-      setSaving(false);
+      if (requestGuard.isCurrent(requestId)) {
+        setSaving(false);
+      }
     }
   };
 
@@ -344,10 +383,13 @@ const MoveToFinishedDialog: Component = () => {
   const [submitting, setSubmitting] = createSignal(false);
 
   let formElement: HTMLFormElement | undefined;
+  const requestGuard = createRequestGuard();
 
   const resetDialog = () => {
+    requestGuard.reset();
     setIssues(undefined);
     setApiError(null);
+    setSubmitting(false);
     formElement?.reset();
   };
 
@@ -368,11 +410,15 @@ const MoveToFinishedDialog: Component = () => {
       return;
     }
 
+    const requestId = requestGuard.start();
     setIssues(undefined);
     setApiError(null);
     setSubmitting(true);
     try {
       const result = await store.finishTask(activeTask().id, parsed.output.estimate);
+      if (!requestGuard.isCurrent(requestId)) {
+        return;
+      }
       if (result.ok) {
         form.reset();
         closeDialog(dialogId);
@@ -380,7 +426,9 @@ const MoveToFinishedDialog: Component = () => {
         setApiError(result.error);
       }
     } finally {
-      setSubmitting(false);
+      if (requestGuard.isCurrent(requestId)) {
+        setSubmitting(false);
+      }
     }
   };
 

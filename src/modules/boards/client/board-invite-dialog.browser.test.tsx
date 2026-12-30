@@ -100,6 +100,75 @@ describe("BoardInviteDialog", () => {
     });
   });
 
+  it("ignores an in-flight create request after closing and reopening", async () => {
+    const created = inviteCreatedMock({
+      invite: {
+        id: INVITE_CREATED,
+        validTo: null,
+        maxUses: 1,
+        uses: 0,
+      },
+      secret: SECRET,
+    });
+    let resolveCreate: (response: Response) => void = () => {};
+    const createResponse = new Promise<Response>((resolve) => {
+      resolveCreate = resolve;
+    });
+    let createRequests = 0;
+    let inviteLoads = 0;
+    worker.use(
+      http.get("/api/boards/:boardId/invites", () => {
+        inviteLoads += 1;
+        return HttpResponse.json({ invites: [] });
+      }),
+      http.post("/api/boards/:boardId/invites", () => {
+        createRequests += 1;
+        return createResponse;
+      }),
+    );
+
+    await captureScenario("board-invite-dialog", "close during create", async () => {
+      const mounted = renderInviteDialog();
+      try {
+        findButton(mounted.container, "Invites").click();
+        const dialog = getOpenDialog(mounted.container);
+        await vi.waitFor(() => {
+          expect(dialog.textContent).toContain("No invite links yet.");
+        });
+
+        findButton(dialog, "Create invite link").click();
+        await vi.waitFor(() => {
+          expect(createRequests).toBe(1);
+        });
+        expect(findButton(dialog, "Create invite link").disabled).toBe(true);
+
+        findButton(dialog, "Close").click();
+        await vi.waitFor(() => {
+          expect(dialog.open).toBe(false);
+        });
+
+        findButton(mounted.container, "Invites").click();
+        const reopened = getOpenDialog(mounted.container);
+        await vi.waitFor(() => {
+          expect(inviteLoads).toBe(2);
+        });
+        await vi.waitFor(() => {
+          expect(reopened.textContent).toContain("No invite links yet.");
+        });
+        expect(findButton(reopened, "Create invite link").disabled).toBe(false);
+        expect(reopened.textContent).not.toContain("Invite link created.");
+
+        resolveCreate(HttpResponse.json(created));
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        expect(reopened.textContent).not.toContain("Invite link created.");
+        expect(reopened.textContent).toContain("No invite links yet.");
+        expect(findButton(reopened, "Create invite link").disabled).toBe(false);
+      } finally {
+        mounted.dispose();
+      }
+    });
+  });
+
   it("validates, creates, copies, and revokes invite links", async () => {
     const seededInvite = inviteMock({ validTo: Date.now() + 60_000, maxUses: 5, uses: 1 });
     const writeText = vi.fn<(text: string) => Promise<void>>(async () => {});
