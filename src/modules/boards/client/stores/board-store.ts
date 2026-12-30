@@ -8,6 +8,7 @@ import {
   reconcile,
 } from "solid-js";
 import * as v from "valibot";
+import { m } from "~/paraglide/messages.js";
 import { ApiError, getErrorMessage, isAbortError } from "~/integrations/api-client";
 import { DONE_TASK_STATUS, TODO_TASK_STATUS, type Task } from "~/modules/tasks/contract";
 import type { Participant } from "~/modules/participants/contract";
@@ -302,7 +303,7 @@ export function createBoardStore(boardId: () => string, onDeleted?: (boardId: st
 
   const runAction = async (action: BoardAction): Promise<BoardCommandResult> => {
     if (disposed || state.status !== "connected") {
-      return { ok: false, error: "The board is not connected" };
+      return { ok: false, error: m.error_board_not_connected() };
     }
     setState((draft) => {
       draft.pendingActions += 1;

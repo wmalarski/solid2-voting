@@ -328,7 +328,7 @@ const MoveToFinishedDialog: Component = () => {
     const form = event.currentTarget;
 
     const parsed = v.safeParse(
-      v.object({ estimate: taskEstimateInputSchema }),
+      v.object({ estimate: fibonacciValueSchema }),
       decode(new FormData(form), { numbers: ["estimate"] }),
     );
 
@@ -391,8 +391,6 @@ const MoveToFinishedDialog: Component = () => {
     </>
   );
 };
-
-const taskEstimateInputSchema = v.pipe(v.number(), v.picklist(FIBONACCI_SEQUENCE));
 
 type TaskEstimateInputProps = {
   issues?: FormIssues;

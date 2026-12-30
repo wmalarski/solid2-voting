@@ -1,4 +1,5 @@
 import { type Component, Match, type ParentProps, Switch } from "solid-js";
+import { m } from "~/paraglide/messages.js";
 import type { Participant } from "~/modules/participants/contract";
 import { TODO_TASK_STATUS, type Task } from "~/modules/tasks/contract";
 import { CheckCircleIcon } from "~/ui/icons/check-circle-icon";
@@ -44,7 +45,7 @@ export const VoteColumn: Component<VoteColumnProps> = (props) => {
     <Switch>
       <Match when={!props.vote}>
         <div>
-          Not voted <LoadingSpinner />
+          {m.tasks_voting_not_voted()} <LoadingSpinner />
         </div>
       </Match>
       <Match when={props.task.status === TODO_TASK_STATUS}>

@@ -29,7 +29,7 @@ import {
   parseFormValidationError,
   transformFormData,
 } from "~/ui/utils/forms";
-import type { Task } from "../contract";
+import { type Task, taskTextSchema } from "../contract";
 
 type TaskActionMenuProps = {
   task: Task;
@@ -135,7 +135,7 @@ const UpdateTaskDialog: Component<UpdateTaskDialogProps> = (props) => {
     const form = event.currentTarget;
 
     const parsed = v.safeParse(
-      transformFormData(v.object({ text: taskTextInputSchema })),
+      transformFormData(v.object({ text: taskTextSchema })),
       new FormData(form),
     );
 
@@ -188,8 +188,6 @@ const UpdateTaskDialog: Component<UpdateTaskDialogProps> = (props) => {
     </Dialog>
   );
 };
-
-const taskTextInputSchema = v.string();
 
 type TaskTextInputProps = {
   issues?: FormIssues;

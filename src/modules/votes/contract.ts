@@ -1,4 +1,5 @@
 import * as v from "valibot";
+import { m } from "../../paraglide/messages.js";
 import { idSchema } from "../../integrations/validation";
 
 export const FIBONACCI_SEQUENCE = [0, 1, 2, 3, 5, 8, 13, 20] as const;
@@ -19,7 +20,9 @@ export const voteSchema = v.object({
   vote: v.number(),
 });
 
-export const fibonacciValueSchema = v.picklist(FIBONACCI_SEQUENCE);
+export const fibonacciValueSchema = v.picklist(FIBONACCI_SEQUENCE, () =>
+  m.validation_invalid_estimate(),
+);
 
 export const castVoteCommandSchema = v.object({
   taskId: idSchema,

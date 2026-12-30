@@ -1,13 +1,12 @@
 import { type Component, createUniqueId } from "solid-js";
 import * as v from "valibot";
 import { m } from "~/paraglide/messages.js";
+import { taskTextsSchema } from "~/modules/tasks/contract";
 import { FieldError } from "~/ui/field-error/field-error";
 import { FieldsetLabel } from "~/ui/fieldset/fieldset";
 import { Input } from "~/ui/input/input";
 import { Textarea } from "~/ui/textarea/textarea";
 import { type FormIssues, getInvalidProps } from "~/ui/utils/forms";
-
-export const boardTitleInputSchema = v.string();
 
 type BoardTitleInputProps = {
   issues?: FormIssues;
@@ -34,10 +33,17 @@ export const BoardTitleInput: Component<BoardTitleInputProps> = (props) => {
   );
 };
 
+const lineBreakPattern = /\r\n|\r|\n/;
+
 export const boardTasksTextareaSchema = v.pipe(
-  v.string(),
-  v.transform((value) => value.split("\n").filter((entry) => entry.length > 0)),
-  v.minLength(1),
+  v.string(() => m.validation_invalid()),
+  v.transform((value) =>
+    value
+      .split(lineBreakPattern)
+      .map((entry) => entry.trim())
+      .filter((entry) => entry.length > 0),
+  ),
+  taskTextsSchema,
 );
 
 type BoardTasksTextareaProps = {
@@ -62,8 +68,6 @@ export const BoardTasksTextarea: Component<BoardTasksTextareaProps> = (props) =>
     </>
   );
 };
-
-export const boardUsernameInputSchema = v.string();
 
 type BoardUsernameInputProps = {
   issues?: FormIssues;

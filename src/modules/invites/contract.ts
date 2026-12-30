@@ -1,4 +1,5 @@
 import * as v from "valibot";
+import { m } from "../../paraglide/messages.js";
 import { idSchema } from "../../integrations/validation";
 import { participantNameSchema } from "../participants/contract";
 
@@ -50,12 +51,31 @@ export const invitePreviewSchema = v.object({
   invite: inviteSchema,
 });
 
-const inviteTokenSchema = v.pipe(v.string(), v.minLength(1), v.maxLength(512));
+const inviteTokenSchema = v.pipe(
+  v.string(() => m.validation_invalid()),
+  v.minLength(1, () => m.invites_invalid()),
+  v.maxLength(512, () => m.invites_invalid()),
+);
 
 export const createInviteCommandSchema = v.object({
-  validTo: v.optional(v.nullable(v.pipe(v.number(), v.integer(), v.minValue(0)))),
+  validTo: v.optional(
+    v.nullable(
+      v.pipe(
+        v.number(() => m.validation_invalid()),
+        v.integer(() => m.validation_invalid()),
+        v.minValue(0, () => m.validation_invalid()),
+      ),
+    ),
+  ),
   maxUses: v.optional(
-    v.nullable(v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(100_000))),
+    v.nullable(
+      v.pipe(
+        v.number(() => m.validation_invalid()),
+        v.integer(() => m.invites_max_uses_invalid()),
+        v.minValue(1, () => m.invites_max_uses_invalid()),
+        v.maxValue(100_000, () => m.invites_max_uses_invalid()),
+      ),
+    ),
   ),
 });
 export type CreateInviteCommand = v.InferOutput<typeof createInviteCommandSchema>;

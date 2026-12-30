@@ -1,4 +1,5 @@
 import * as v from "valibot";
+import { m } from "../../paraglide/messages.js";
 import { idSchema, parseOrThrow } from "../../integrations/validation";
 import {
   participantNameSchema,
@@ -69,17 +70,22 @@ export function parseBoardId(value: string): string {
   return parseOrThrow(idSchema, value);
 }
 
-const titleSchema = v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(200));
+export const boardTitleSchema = v.pipe(
+  v.string(() => m.validation_invalid()),
+  v.trim(),
+  v.minLength(1, () => m.validation_required()),
+  v.maxLength(200, () => m.validation_max_length({ max: 200 })),
+);
 
 export const createBoardCommandSchema = v.object({
-  title: titleSchema,
+  title: boardTitleSchema,
   username: participantNameSchema,
   tasks: taskTextsSchema,
 });
 export type CreateBoardCommand = v.InferOutput<typeof createBoardCommandSchema>;
 
 export const renameBoardCommandSchema = v.object({
-  title: titleSchema,
+  title: boardTitleSchema,
 });
 export type RenameBoardCommand = v.InferOutput<typeof renameBoardCommandSchema>;
 

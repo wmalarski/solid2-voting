@@ -16,14 +16,14 @@ export type FormSuccess<T = any> = {
 // oxlint-disable-next-line no-explicit-any
 export type FormResult<T = any> = FormIssues | FormSuccess<T>;
 
+const getIssueKey = (issue: v.BaseIssue<unknown>): string => {
+  const firstPathItem = issue.path?.[0];
+  return firstPathItem === undefined ? "global" : String(firstPathItem.key);
+};
+
 export const parseFormValidationError = (issues: v.BaseIssue<unknown>[]): FormIssues => {
   return {
-    errors: Object.fromEntries(
-      issues.map((issue) => [
-        issue.path?.map((item) => item.key).join(".") ?? "global",
-        issue.message,
-      ]),
-    ),
+    errors: Object.fromEntries(issues.map((issue) => [getIssueKey(issue), issue.message])),
     success: false,
   };
 };

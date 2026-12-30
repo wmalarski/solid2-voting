@@ -6,6 +6,7 @@ import * as v from "valibot";
 import { m } from "~/paraglide/messages.js";
 import { getErrorMessage } from "~/integrations/api-client";
 import { buildInviteJoinPath, parseInviteInput } from "~/modules/invites/client/invite-links";
+import { participantNameSchema } from "~/modules/participants/contract";
 import { useSession } from "~/modules/session/client/session-context";
 import { Alert, AlertIcon } from "~/ui/alert/alert";
 import { AlertDialog } from "~/ui/alert-dialog/alert-dialog";
@@ -36,13 +37,11 @@ import {
   BoardTasksTextarea,
   boardTasksTextareaSchema,
   BoardTitleInput,
-  boardTitleInputSchema,
   BoardUsernameInput,
-  boardUsernameInputSchema,
 } from "./board-fields";
 import { BoardInviteDialog } from "./board-invite-dialog";
 import { useBoardsContext } from "./contexts/boards-context";
-import type { BoardSummary } from "../contract";
+import { boardTitleSchema, type BoardSummary } from "../contract";
 
 function resetBoardFormDialog(
   form: HTMLFormElement | undefined,
@@ -144,8 +143,8 @@ const CreateBoardDialog: Component = () => {
 
     const parsed = v.safeParse(
       v.object({
-        title: boardTitleInputSchema,
-        username: boardUsernameInputSchema,
+        title: boardTitleSchema,
+        username: participantNameSchema,
         tasks: boardTasksTextareaSchema,
       }),
       decode(new FormData(form)),
@@ -285,7 +284,6 @@ const JoinBoardDialog: Component = () => {
             onSubmit={onSubmit}
           >
             <Fieldset>
-              <FormError message={error() ?? undefined} />
               <FieldsetLabel for={codeInputId}>{m.boards_join_code()}</FieldsetLabel>
               <Input
                 id={codeInputId}
@@ -392,10 +390,7 @@ const UpdateBoardDialog: Component<UpdateBoardDialogProps> = (props) => {
     }
     const form = event.currentTarget;
 
-    const parsed = v.safeParse(
-      v.object({ title: boardTitleInputSchema }),
-      decode(new FormData(form)),
-    );
+    const parsed = v.safeParse(v.object({ title: boardTitleSchema }), decode(new FormData(form)));
 
     if (!parsed.success) {
       setIssues(parseFormValidationError(parsed.issues));

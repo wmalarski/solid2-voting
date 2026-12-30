@@ -1,4 +1,5 @@
 import * as v from "valibot";
+import { m } from "~/paraglide/messages.js";
 
 type ApiRequestOptions = {
   method?: string;
@@ -75,7 +76,7 @@ async function sendApiRequest(path: string, options: ApiRequestOptions = {}): Pr
     if (isAbortError(error)) {
       throw error;
     }
-    throw new ApiError(0, "network_error", "Network request failed");
+    throw new ApiError(0, "network_error", m.error_network());
   }
 
   if (response.status === 204) {
@@ -97,7 +98,7 @@ async function sendApiRequest(path: string, options: ApiRequestOptions = {}): Pr
     throw new ApiError(
       response.status,
       error?.code ?? "http_error",
-      error?.message ?? `Request failed with status ${response.status}`,
+      error?.message ?? m.error_request_failed({ status: response.status }),
     );
   }
 
@@ -112,7 +113,7 @@ export async function apiRequest<TSchema extends v.GenericSchema>(
   const { status, payload } = await sendApiRequest(path, options);
   const parsed = v.safeParse(schema, payload);
   if (!parsed.success) {
-    throw new ApiError(status, "invalid_response", "Unexpected response from server");
+    throw new ApiError(status, "invalid_response", m.error_invalid_response());
   }
   return parsed.output;
 }

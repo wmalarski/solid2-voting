@@ -1,4 +1,5 @@
 import * as v from "valibot";
+import { m } from "../../paraglide/messages.js";
 import { idSchema } from "../../integrations/validation";
 import { fibonacciValueSchema } from "../votes/contract";
 
@@ -25,9 +26,18 @@ export const taskSchema = v.object({
   createdAt: v.number(),
 });
 
-export const taskTextSchema = v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(1000));
+export const taskTextSchema = v.pipe(
+  v.string(() => m.validation_invalid()),
+  v.trim(),
+  v.minLength(1, () => m.validation_required()),
+  v.maxLength(1000, () => m.validation_max_length({ max: 1000 })),
+);
 
-export const taskTextsSchema = v.pipe(v.array(taskTextSchema), v.minLength(1), v.maxLength(200));
+export const taskTextsSchema = v.pipe(
+  v.array(taskTextSchema, () => m.validation_invalid()),
+  v.minLength(1, () => m.validation_tasks_required()),
+  v.maxLength(200, () => m.validation_tasks_too_many({ max: 200 })),
+);
 
 export const addTasksCommandSchema = v.object({
   texts: taskTextsSchema,

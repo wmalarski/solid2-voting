@@ -15,8 +15,9 @@ import {
 import * as v from "valibot";
 import { m } from "~/paraglide/messages.js";
 import { ApiError, getErrorMessage, isAbortError } from "~/integrations/api-client";
-import { BoardUsernameInput, boardUsernameInputSchema } from "~/modules/boards/client/board-fields";
+import { BoardUsernameInput } from "~/modules/boards/client/board-fields";
 import { useBoardsContext } from "~/modules/boards/client/contexts/boards-context";
+import { participantNameSchema } from "~/modules/participants/contract";
 import { ErrorFallback } from "~/modules/fallbacks/client/error-fallback";
 import { LoadingFallback } from "~/modules/fallbacks/client/loading-fallback";
 import { Alert, AlertIcon } from "~/ui/alert/alert";
@@ -133,7 +134,7 @@ const JoinBoardForm: Component<JoinBoardFormProps> = (props) => {
     }
     const form = event.currentTarget;
     const parsed = v.safeParse(
-      v.object({ username: boardUsernameInputSchema }),
+      v.object({ username: participantNameSchema }),
       decode(new FormData(form)),
     );
 

@@ -11,6 +11,7 @@ import {
   Switch,
 } from "solid-js";
 import { m } from "~/paraglide/messages.js";
+import { getLocale } from "~/paraglide/runtime.js";
 import { getErrorMessage, isAbortError } from "~/integrations/api-client";
 import { buildInviteJoinPath } from "~/modules/invites/client/invite-links";
 import {
@@ -439,7 +440,7 @@ const InviteListItem: Component<InviteListItemProps> = (props) => {
       <div class="flex flex-col gap-1">
         <span>{usesLabel()}</span>
         <Show when={props.invite.validTo}>
-          {(validTo) => <span>{new Date(validTo()).toLocaleString()}</span>}
+          {(validTo) => <span>{new Date(validTo()).toLocaleString(getLocale())}</span>}
         </Show>
         <span>{statusLabel()}</span>
       </div>
