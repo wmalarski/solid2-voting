@@ -30,6 +30,8 @@
   "devDependencies": {
     "@cloudflare/vite-plugin": "^2.2.3",
     "@e18e/eslint-plugin": "^0.8.1",
+    "@solidjs/diagnostics": "^2.0.6",
+    "@solidjs/vite-plugin": "^3.0.1",
     "@types/node": "^26.6.12",
     "cf": "1.4.0",
     "daisyui": "^5.8.3",
@@ -38,7 +40,6 @@
     "tailwind-lint": "^0.17.3",
     "typescript": "~7.1.2",
     "vite": "catalog:",
-    "vite-plugin-solid": "3.0.0-next.7",
     "vite-plus": "catalog:"
   },
   "packageManager": "pnpm@11.9.0"

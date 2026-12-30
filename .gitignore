@@ -28,3 +28,11 @@ gitignore
 # System Files
 .DS_Store
 Thumbs.db
+
+# skills:start
+/.agents/skills/agent-loops
+/.agents/skills/reactivity-diagnostics
+/.agents/skills/server-components
+/.agents/skills/solid-2.0
+/.agents/skills/solid-2.0-cheatsheet
+# skills:end
