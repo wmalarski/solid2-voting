@@ -2,7 +2,7 @@ import type { ComponentProps } from "@solidjs/web";
 import { decode } from "decode-formdata";
 import { type Component, createSignal, createUniqueId, For } from "solid-js";
 import * as v from "valibot";
-import { useI18n } from "~/integrations/i18n";
+import { m } from "~/paraglide/messages.js";
 import { TODO_TASK_STATUS } from "~/integrations/jazz/constants";
 import { createSubscribeAllStore } from "~/integrations/jazz/create-subscribe-all-store";
 import { useJazzContext } from "~/integrations/jazz/provider";
@@ -61,8 +61,6 @@ type ReadTaskListItemProps = {
 };
 
 const ReadTaskListItem: Component<ReadTaskListItemProps> = (props) => {
-  const { t } = useI18n();
-
   const jazz = useJazzContext();
   const board = useBoardContext();
 
@@ -79,7 +77,7 @@ const ReadTaskListItem: Component<ReadTaskListItemProps> = (props) => {
       <TaskRowInformations task={props.task} />
       <TaskRowFooter>
         <Button onClick={onVoteClick} disabled={Boolean(board().activeTaskId)} type="button">
-          {t("tasks.voting.vote")}
+          {m.tasks_voting_vote()}
           <ArrowRightIcon class="size-4" />
         </Button>
       </TaskRowFooter>
@@ -88,8 +86,6 @@ const ReadTaskListItem: Component<ReadTaskListItemProps> = (props) => {
 };
 
 const InsertTasksDialog: Component = () => {
-  const { t } = useI18n();
-
   const jazz = useJazzContext();
   const board = useBoardContext();
 
@@ -126,12 +122,12 @@ const InsertTasksDialog: Component = () => {
     <>
       <DialogTrigger color="primary" for={dialogId}>
         <PlusIcon class="size-4" />
-        {t("board.forms.create")}
+        {m.board_forms_create()}
       </DialogTrigger>
       <Dialog id={dialogId}>
         <DialogBox>
-          <DialogTitle>{t("board.forms.create")}</DialogTitle>
-          <DialogDescription>{t("board.forms.createDescription")}</DialogDescription>
+          <DialogTitle>{m.board_forms_create()}</DialogTitle>
+          <DialogDescription>{m.board_forms_create_description()}</DialogDescription>
           <form id={formId} onSubmit={onSubmit}>
             <Fieldset>
               <FormError message={issues()?.error} />
@@ -141,7 +137,7 @@ const InsertTasksDialog: Component = () => {
           <DialogActions>
             <DialogClose />
             <Button color="primary" form={formId} type="submit">
-              {t("common.save")}
+              {m.common_save()}
             </Button>
           </DialogActions>
         </DialogBox>

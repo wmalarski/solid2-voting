@@ -1,0 +1,12 @@
+{
+  "$schema": "./node_modules/knip/schema.json",
+  "entry": ["project.inlang/paraglide.config.ts", "src/integrations/jazz/schema.ts"],
+  "paths": {
+    "~/*": ["./src/*"]
+  },
+  "ignore": ["src/integrations/jazz/jazz.generated.ts"],
+  "ignoreDependencies": ["@solidjs/diagnostics"],
+  "ignoreIssues": {
+    "src/ui/**": ["files", "exports", "types"]
+  }
+}

@@ -1,3 +1,4 @@
+import { paraglideVitePlugin } from "@inlang/paraglide-js";
 import { cloudflare } from "@cloudflare/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import solid from "@solidjs/vite-plugin";
@@ -12,7 +13,12 @@ export default defineConfig({
     ignorePatterns: [".agents/**"],
   },
   lint: lintConfig,
-  plugins: [solid({ diagnostics: true }), tailwindcss(), cloudflare()],
+  plugins: [
+    paraglideVitePlugin({ project: "./project.inlang" }),
+    solid({ diagnostics: true }),
+    tailwindcss(),
+    cloudflare(),
+  ],
   build: {
     sourcemap: false,
     target: "esnext",

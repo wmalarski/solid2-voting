@@ -10,7 +10,7 @@ import {
   Show,
 } from "solid-js";
 import * as v from "valibot";
-import { useI18n } from "~/integrations/i18n";
+import { m } from "~/paraglide/messages.js";
 import { DONE_TASK_STATUS, TODO_TASK_STATUS } from "~/integrations/jazz/constants";
 import { useJazzContext } from "~/integrations/jazz/provider";
 import { app, type ParticipantInstance, type VoteInstance } from "~/integrations/jazz/app";
@@ -164,8 +164,6 @@ const ParticipantsListItem: Component<ParticipantsListItemProps> = (props) => {
 };
 
 const MoveToReadyDialog: Component = () => {
-  const { t } = useI18n();
-
   const jazz = useJazzContext();
   const activeTask = useActiveTaskContext();
 
@@ -183,15 +181,15 @@ const MoveToReadyDialog: Component = () => {
     <>
       <DialogTrigger color="primary" for={dialogId}>
         <ArrowLeftIcon class="size-4" />
-        {t("tasks.forms.moveToReady")}
+        {m.tasks_forms_move_to_ready()}
       </DialogTrigger>
       <AlertDialog
-        description={t("common.confirm")}
+        description={m.common_confirm()}
         dialogId={dialogId}
         onSave={onSave}
-        title={t("tasks.forms.moveToReady")}
+        title={m.tasks_forms_move_to_ready()}
         submitColor="warning"
-        submitLabel={t("common.save")}
+        submitLabel={m.common_save()}
       />
     </>
   );
@@ -208,8 +206,6 @@ const ShowOrResetButton: Component = () => {
 };
 
 const ShowVotesButton: Component = () => {
-  const { t } = useI18n();
-
   const jazz = useJazzContext();
   const activeTask = useActiveTaskContext();
 
@@ -220,14 +216,12 @@ const ShowVotesButton: Component = () => {
 
   return (
     <Button type="button" onClick={onShowClick}>
-      {t("tasks.voting.show")}
+      {m.tasks_voting_show()}
     </Button>
   );
 };
 
 const ResetDialog: Component = () => {
-  const { t } = useI18n();
-
   const jazz = useJazzContext();
   const activeTask = useActiveTaskContext();
 
@@ -250,24 +244,22 @@ const ResetDialog: Component = () => {
         color="warning"
         for={dialogId}
       >
-        {t("tasks.forms.resetVotes")}
+        {m.tasks_forms_reset_votes()}
         <RotateCwIcon class="size-4" />
       </DialogTrigger>
       <AlertDialog
-        description={t("common.confirm")}
+        description={m.common_confirm()}
         dialogId={dialogId}
         onSave={onSave}
-        title={t("tasks.forms.resetVotes")}
+        title={m.tasks_forms_reset_votes()}
         submitColor="warning"
-        submitLabel={t("common.save")}
+        submitLabel={m.common_save()}
       />
     </>
   );
 };
 
 const MoveToFinishedDialog: Component = () => {
-  const { t } = useI18n();
-
   const jazz = useJazzContext();
   const board = useBoardContext();
   const activeTask = useActiveTaskContext();
@@ -309,13 +301,13 @@ const MoveToFinishedDialog: Component = () => {
         color="primary"
         for={dialogId}
       >
-        {t("tasks.forms.moveToDone")}
+        {m.tasks_forms_move_to_done()}
         <ArrowRightIcon class="size-4" />
       </DialogTrigger>
       <Dialog id={dialogId}>
         <DialogBox>
-          <DialogTitle>{t("tasks.forms.moveToDone")}</DialogTitle>
-          <DialogDescription>{t("tasks.forms.moveToDoneDescription")}</DialogDescription>
+          <DialogTitle>{m.tasks_forms_move_to_done()}</DialogTitle>
+          <DialogDescription>{m.tasks_forms_move_to_done_description()}</DialogDescription>
           <form id={formId} onSubmit={onSubmit}>
             <Fieldset>
               <FormError message={issues()?.error} />
@@ -325,7 +317,7 @@ const MoveToFinishedDialog: Component = () => {
           <DialogActions>
             <DialogClose />
             <Button color="primary" form={formId} type="submit">
-              {t("common.save")}
+              {m.common_save()}
             </Button>
           </DialogActions>
         </DialogBox>
@@ -343,11 +335,9 @@ type TaskEstimateInputProps = {
 };
 
 const TaskEstimateInput: Component<TaskEstimateInputProps> = (props) => {
-  const { t } = useI18n();
-
   return (
     <>
-      <FieldsetLabel for="text">{t("tasks.fields.estimate")}</FieldsetLabel>
+      <FieldsetLabel for="text">{m.tasks_fields_estimate()}</FieldsetLabel>
       <Input
         id="estimate"
         name="estimate"

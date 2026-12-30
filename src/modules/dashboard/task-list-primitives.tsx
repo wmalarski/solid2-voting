@@ -1,5 +1,5 @@
 import { type Component, type ParentProps, Show } from "solid-js";
-import { useI18n } from "~/integrations/i18n";
+import { m } from "~/paraglide/messages.js";
 import type { TaskInstance } from "~/integrations/jazz/app";
 import { InfoRowContainer, InfoRowItem } from "~/ui/info-row/info-row";
 import { List, ListRow } from "~/ui/list/list";
@@ -13,9 +13,7 @@ export const TaskListRow: Component<ParentProps> = (props) => {
 };
 
 export const TaskRowTitle: Component = () => {
-  const { t } = useI18n();
-
-  return <h3 class="text-lg font-semibold">{t("tasks.tasks.task")}</h3>;
+  return <h3 class="text-lg font-semibold">{m.tasks_tasks_task()}</h3>;
 };
 
 export const TaskRowHeader: Component<ParentProps> = (props) => {
@@ -31,13 +29,11 @@ type TaskRowInformationsProps = {
 };
 
 export const TaskRowInformations: Component<TaskRowInformationsProps> = (props) => {
-  const { t } = useI18n();
-
   return (
     <InfoRowContainer>
-      <InfoRowItem name={t("tasks.fields.text")} value={props.task.text} />
+      <InfoRowItem name={m.tasks_fields_text()} value={props.task.text} />
       <Show when={props.task.estimate || props.task.estimate === 0 ? props.task.estimate : null}>
-        {(estimate) => <InfoRowItem name={t("tasks.fields.estimate")} value={`${estimate()}`} />}
+        {(estimate) => <InfoRowItem name={m.tasks_fields_estimate()} value={`${estimate()}`} />}
       </Show>
     </InfoRowContainer>
   );

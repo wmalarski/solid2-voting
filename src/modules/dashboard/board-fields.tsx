@@ -1,6 +1,6 @@
 import type { Component } from "solid-js";
 import * as v from "valibot";
-import { useI18n } from "~/integrations/i18n";
+import { m } from "~/paraglide/messages.js";
 import { FieldError } from "~/ui/field-error/field-error";
 import { FieldsetLabel } from "~/ui/fieldset/fieldset";
 import { Input } from "~/ui/input/input";
@@ -15,11 +15,9 @@ type BoardTitleInputProps = {
 };
 
 export const BoardTitleInput: Component<BoardTitleInputProps> = (props) => {
-  const { t } = useI18n();
-
   return (
     <>
-      <FieldsetLabel for="title">{t("board.fields.title")}</FieldsetLabel>
+      <FieldsetLabel for="title">{m.board_fields_title()}</FieldsetLabel>
       <Input
         id="title"
         name="title"
@@ -44,11 +42,9 @@ type BoardTasksTextareaProps = {
 };
 
 export const BoardTasksTextarea: Component<BoardTasksTextareaProps> = (props) => {
-  const { t } = useI18n();
-
   return (
     <>
-      <FieldsetLabel for="tasks">{t("board.fields.tasks")}</FieldsetLabel>
+      <FieldsetLabel for="tasks">{m.board_fields_tasks()}</FieldsetLabel>
       <Textarea
         id="tasks"
         name="tasks"
@@ -69,11 +65,9 @@ type BoardUsernameInputProps = {
 };
 
 export const BoardUsernameInput: Component<BoardUsernameInputProps> = (props) => {
-  const { t } = useI18n();
-
   return (
     <>
-      <FieldsetLabel for="username">{t("board.fields.username")}</FieldsetLabel>
+      <FieldsetLabel for="username">{m.board_fields_username()}</FieldsetLabel>
       <Input
         id="username"
         name="username"

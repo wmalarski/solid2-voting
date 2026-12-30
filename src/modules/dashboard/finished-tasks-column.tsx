@@ -1,5 +1,5 @@
 import { type Component, createMemo, createProjection, For, Show } from "solid-js";
-import { useI18n } from "~/integrations/i18n";
+import { m } from "~/paraglide/messages.js";
 import { DONE_TASK_STATUS } from "~/integrations/jazz/constants";
 import { createSubscribeAllStore } from "~/integrations/jazz/create-subscribe-all-store";
 import { useJazzContext } from "~/integrations/jazz/provider";
@@ -56,8 +56,6 @@ type FinishedTaskListItemProps = {
 };
 
 const FinishedTaskListItem: Component<FinishedTaskListItemProps> = (props) => {
-  const { t } = useI18n();
-
   const jazz = useJazzContext();
   const board = useBoardContext();
   const participants = useParticipantsContext();
@@ -79,7 +77,7 @@ const FinishedTaskListItem: Component<FinishedTaskListItemProps> = (props) => {
         <TaskActionMenu task={props.task} />
       </TaskRowHeader>
       <TaskRowInformations task={props.task} />
-      <h4 class="text-lg font-semibold">{t("tasks.voting.votes")}</h4>
+      <h4 class="text-lg font-semibold">{m.tasks_voting_votes()}</h4>
       <VoteList>
         <For each={props.task.votesViaTask}>
           {(vote) => <VoteListItem participantsMap={participantsMap} vote={vote} />}
@@ -88,7 +86,7 @@ const FinishedTaskListItem: Component<FinishedTaskListItemProps> = (props) => {
       <TaskRowFooter>
         <Button onClick={onRetakeClick} disabled={Boolean(board().activeTaskId)} type="button">
           <ArrowLeftIcon class="size-4" />
-          {t("tasks.voting.retake")}
+          {m.tasks_voting_retake()}
         </Button>
       </TaskRowFooter>
     </TaskListRow>

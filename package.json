@@ -5,6 +5,7 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
+    "prebuild": "paraglide-js compile --project ./project.inlang",
     "build": "cf workers types && tsc -b && vp build",
     "cf-typegen": "cf workers types",
     "check:tailwind": "tailwind-lint --config ./src/index.css --auto",
@@ -13,10 +14,10 @@
     "jazz:generate": "jazz-tools generate --schema-dir src/integrations/jazz",
     "knip": "knip",
     "prepare": "vp config",
-    "preview": "vp preview"
+    "preview": "vp preview",
+    "check:i18n": "inlang check --project ./project.inlang"
   },
   "dependencies": {
-    "@solid-primitives/i18n": "3.0.2",
     "@solidjs/web": "2.0.6",
     "@tailwindcss/vite": "^4.3.5",
     "decode-formdata": "^0.9.0",
@@ -30,6 +31,8 @@
   "devDependencies": {
     "@cloudflare/vite-plugin": "^2.2.3",
     "@e18e/eslint-plugin": "^0.8.1",
+    "@inlang/cli": "^3.9.1",
+    "@inlang/paraglide-js": "^3.5.1",
     "@solidjs/diagnostics": "^2.0.6",
     "@solidjs/vite-plugin": "^3.0.1",
     "@types/node": "^26.6.12",

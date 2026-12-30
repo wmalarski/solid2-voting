@@ -1,7 +1,7 @@
 import type { ComponentProps } from "@solidjs/web";
 import { type Component, createSignal, createUniqueId } from "solid-js";
 import * as v from "valibot";
-import { useI18n } from "~/integrations/i18n";
+import { m } from "~/paraglide/messages.js";
 import { useJazzContext } from "~/integrations/jazz/provider";
 import { app, type TaskInstance } from "~/integrations/jazz/app";
 import { AlertDialog } from "~/ui/alert-dialog/alert-dialog";
@@ -36,8 +36,6 @@ type TaskActionMenuProps = {
 };
 
 export const TaskActionMenu: Component<TaskActionMenuProps> = (props) => {
-  const { t } = useI18n();
-
   const anchorName = createUniqueId();
   const popoverTarget = createUniqueId();
 
@@ -54,17 +52,17 @@ export const TaskActionMenu: Component<TaskActionMenuProps> = (props) => {
         variant="ghost"
         anchorName={anchorName}
         popovertarget={popoverTarget}
-        aria-label={t("common.open")}
+        aria-label={m.common_open()}
         shape="circle"
       >
         <EllipsisIcon />
       </DropdownTrigger>
       <DropdownMenu anchorName={anchorName} id={popoverTarget}>
         <MenuItem onClick={onMenuClickFactory(updateDialogId)}>
-          <span>{t("common.update")}</span>
+          <span>{m.common_update()}</span>
         </MenuItem>
         <MenuItem onClick={onMenuClickFactory(deleteDialogId)}>
-          <span>{t("common.delete")}</span>
+          <span>{m.common_delete()}</span>
         </MenuItem>
       </DropdownMenu>
       <DeleteTaskDialog dialogId={deleteDialogId} taskId={props.task.id} />
@@ -79,8 +77,6 @@ type DeleteTaskDialogProps = {
 };
 
 const DeleteTaskDialog: Component<DeleteTaskDialogProps> = (props) => {
-  const { t } = useI18n();
-
   const jazz = useJazzContext();
 
   const onSave = () => {
@@ -90,12 +86,12 @@ const DeleteTaskDialog: Component<DeleteTaskDialogProps> = (props) => {
 
   return (
     <AlertDialog
-      description={t("common.confirm")}
+      description={m.common_confirm()}
       dialogId={props.dialogId}
       onSave={onSave}
-      title={t("tasks.forms.delete")}
+      title={m.tasks_forms_delete()}
       submitColor="warning"
-      submitLabel={t("common.delete")}
+      submitLabel={m.common_delete()}
     />
   );
 };
@@ -106,8 +102,6 @@ type UpdateTaskDialogProps = {
 };
 
 const UpdateTaskDialog: Component<UpdateTaskDialogProps> = (props) => {
-  const { t } = useI18n();
-
   const jazz = useJazzContext();
 
   const formId = createUniqueId();
@@ -137,8 +131,8 @@ const UpdateTaskDialog: Component<UpdateTaskDialogProps> = (props) => {
   return (
     <Dialog id={props.dialogId}>
       <DialogBox>
-        <DialogTitle>{t("board.forms.update")}</DialogTitle>
-        <DialogDescription>{t("board.forms.updateDescription")}</DialogDescription>
+        <DialogTitle>{m.board_forms_update()}</DialogTitle>
+        <DialogDescription>{m.board_forms_update_description()}</DialogDescription>
         <form id={formId} onSubmit={onSubmit}>
           <Fieldset>
             <FormError message={issues()?.error} />
@@ -148,7 +142,7 @@ const UpdateTaskDialog: Component<UpdateTaskDialogProps> = (props) => {
         <DialogActions>
           <DialogClose />
           <Button color="primary" form={formId} type="submit">
-            {t("common.save")}
+            {m.common_save()}
           </Button>
         </DialogActions>
       </DialogBox>
@@ -165,11 +159,9 @@ type TaskTextInputProps = {
 };
 
 const TaskTextInput: Component<TaskTextInputProps> = (props) => {
-  const { t } = useI18n();
-
   return (
     <>
-      <FieldsetLabel for="text">{t("tasks.fields.text")}</FieldsetLabel>
+      <FieldsetLabel for="text">{m.tasks_fields_text()}</FieldsetLabel>
       <Input
         id="text"
         name="text"

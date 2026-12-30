@@ -12,6 +12,14 @@ Solid 2.0 (`solid-js` 2.x + `@solidjs/web`): components run once, no re-render. 
 Checks:
 
 - Lint: `pnpm exec vp check` (`eslint-plugin-solid` `v2-strict`, configured in `lint/config.ts`).
+- Unused code/dependencies: `pnpm knip` (configured in `knip.json`).
 - Dev diagnostics: `pnpm dev` exposes `POST /__solid/diagnostics` (`begin`, `whyDidRun`, `costs`, `end`). Treat every `[CODE]` warning as a defect and follow the `reactivity-diagnostics` skill.
 - Verification: use `captureArtifact`/`expectNoDiagnostics` from `@solidjs/diagnostics`; see the `agent-loops` skill.
 - Additional solid-skills can be added with `npx skills add lxsmnsyc/solid-skills --agent opencode --skill <name>`.
+
+## Localization
+
+- Translations are an inlang project. Before localization work, read `project.inlang/README.md`. It covers checks, machine translation and editors. It is git-ignored, so search tools may skip it.
+- Edit messages in `messages/{locale}.json`. Never edit `src/paraglide/`: Paraglide JS generates it.
+- Use `m.message_key()` imports from `~/paraglide/messages.js`; do not add an i18n provider or runtime dictionary.
+- Run `pnpm check:i18n` to validate messages. `vp check` lints message access via `paraglide/no-dynamic-message-access`.

@@ -12,7 +12,7 @@ import { useJazzContext } from "~/integrations/jazz/provider";
 import { app } from "~/integrations/jazz/app";
 import { useBoardContext } from "./board-context";
 
-export const PARTICIPANT_PUSH_INTERVAL_MS = 60_000;
+const PARTICIPANT_PUSH_INTERVAL_MS = 60_000;
 
 const createParticipantsContext = () => {
   const board = useBoardContext();

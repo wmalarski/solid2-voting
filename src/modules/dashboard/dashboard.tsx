@@ -1,5 +1,5 @@
 import { Loading, Show, type Component } from "solid-js";
-import { useI18n } from "~/integrations/i18n";
+import { m } from "~/paraglide/messages.js";
 import { Button } from "~/ui/button/button";
 import { ActiveTaskColumn } from "./active-task-column";
 import { BoardsList } from "./boards-list";
@@ -35,8 +35,6 @@ const Router: Component = () => {
 };
 
 const TasksGrid: Component = () => {
-  const { t } = useI18n();
-
   const [_boardId, { setBoard }] = useBoardIdContext();
 
   const onBackClick = () => {
@@ -46,7 +44,7 @@ const TasksGrid: Component = () => {
   return (
     <div>
       <Button type="button" onClick={onBackClick}>
-        {t("common.cancel")}
+        {m.common_cancel()}
       </Button>
       <ParticipantsPresenceBar />
       <div class="grid grid-cols-3 gap-4 p-4">

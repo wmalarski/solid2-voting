@@ -2,7 +2,7 @@ import type { ComponentProps } from "@solidjs/web";
 import { decode } from "decode-formdata";
 import { createSignal, createUniqueId, For, Loading, type Component } from "solid-js";
 import * as v from "valibot";
-import { useI18n } from "~/integrations/i18n";
+import { m } from "~/paraglide/messages.js";
 import { useSessionOrThrow } from "~/integrations/jazz/auth-provider";
 import { TODO_TASK_STATUS } from "~/integrations/jazz/constants";
 import { createSubscribeAllStore } from "~/integrations/jazz/create-subscribe-all-store";
@@ -56,8 +56,6 @@ type BoardsListItemProps = {
 };
 
 const BoardsListItem: Component<BoardsListItemProps> = (props) => {
-  const { t } = useI18n();
-
   const [_boardId, { setBoard }] = useBoardIdContext();
 
   const onOpenClick = () => {
@@ -68,7 +66,7 @@ const BoardsListItem: Component<BoardsListItemProps> = (props) => {
     <ListRow>
       {props.board.title}
       <Button type="button" onClick={onOpenClick} color="primary">
-        {t("common.open")}
+        {m.common_open()}
       </Button>
       <UpdateBoardDialog board={props.board} />
       <DeleteBoardDialog boardId={props.board.id} />
@@ -77,8 +75,6 @@ const BoardsListItem: Component<BoardsListItemProps> = (props) => {
 };
 
 const CreateBoardDialog: Component = () => {
-  const { t } = useI18n();
-
   const jazz = useJazzContext();
   const session = useSessionOrThrow();
   const [_boardId, { setBoard }] = useBoardIdContext();
@@ -138,12 +134,12 @@ const CreateBoardDialog: Component = () => {
     <>
       <DialogTrigger color="primary" for={dialogId}>
         <PlusIcon class="size-4" />
-        {t("board.forms.create")}
+        {m.board_forms_create()}
       </DialogTrigger>
       <Dialog id={dialogId}>
         <DialogBox>
-          <DialogTitle>{t("board.forms.create")}</DialogTitle>
-          <DialogDescription>{t("board.forms.createDescription")}</DialogDescription>
+          <DialogTitle>{m.board_forms_create()}</DialogTitle>
+          <DialogDescription>{m.board_forms_create_description()}</DialogDescription>
           <form id={formId} onSubmit={onSubmit}>
             <Fieldset>
               <FormError message={issues()?.error} />
@@ -155,7 +151,7 @@ const CreateBoardDialog: Component = () => {
           <DialogActions>
             <DialogClose />
             <Button color="primary" form={formId} type="submit">
-              {t("common.save")}
+              {m.common_save()}
             </Button>
           </DialogActions>
         </DialogBox>
@@ -170,8 +166,6 @@ type DeleteBoardDialogProps = {
 };
 
 const DeleteBoardDialog: Component<DeleteBoardDialogProps> = (props) => {
-  const { t } = useI18n();
-
   const jazz = useJazzContext();
 
   const dialogId = createUniqueId();
@@ -184,7 +178,7 @@ const DeleteBoardDialog: Component<DeleteBoardDialogProps> = (props) => {
   return (
     <>
       <DialogTrigger
-        aria-label={t("board.forms.delete")}
+        aria-label={m.board_forms_delete()}
         color="warning"
         shape="circle"
         size="sm"
@@ -193,12 +187,12 @@ const DeleteBoardDialog: Component<DeleteBoardDialogProps> = (props) => {
         <TrashIcon class="size-4" />
       </DialogTrigger>
       <AlertDialog
-        description={t("common.confirm")}
+        description={m.common_confirm()}
         dialogId={dialogId}
         onSave={onSave}
-        title={t("board.forms.delete")}
+        title={m.board_forms_delete()}
         submitColor="warning"
-        submitLabel={t("common.delete")}
+        submitLabel={m.common_delete()}
       />
     </>
   );
@@ -209,8 +203,6 @@ type UpdateBoardDialogProps = {
 };
 
 const UpdateBoardDialog: Component<UpdateBoardDialogProps> = (props) => {
-  const { t } = useI18n();
-
   const jazz = useJazzContext();
 
   const formId = createUniqueId();
@@ -239,12 +231,12 @@ const UpdateBoardDialog: Component<UpdateBoardDialogProps> = (props) => {
     <>
       <DialogTrigger color="secondary" for={dialogId}>
         <PencilIcon class="size-4" />
-        {t("board.forms.update")}
+        {m.board_forms_update()}
       </DialogTrigger>
       <Dialog id={dialogId}>
         <DialogBox>
-          <DialogTitle>{t("board.forms.update")}</DialogTitle>
-          <DialogDescription>{t("board.forms.updateDescription")}</DialogDescription>
+          <DialogTitle>{m.board_forms_update()}</DialogTitle>
+          <DialogDescription>{m.board_forms_update_description()}</DialogDescription>
           <form id={formId} onSubmit={onSubmit}>
             <Fieldset>
               <FormError message={issues()?.error} />
@@ -254,7 +246,7 @@ const UpdateBoardDialog: Component<UpdateBoardDialogProps> = (props) => {
           <DialogActions>
             <DialogClose />
             <Button color="primary" form={formId} type="submit">
-              {t("common.save")}
+              {m.common_save()}
             </Button>
           </DialogActions>
         </DialogBox>

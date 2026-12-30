@@ -2,6 +2,10 @@
 import { render } from "@solidjs/web";
 import { App } from "./app";
 import "./index.css";
+import { getLocale, getTextDirection } from "./paraglide/runtime.js";
+
+document.documentElement.lang = getLocale();
+document.documentElement.dir = getTextDirection();
 
 const root = document.getElementById("root");
 

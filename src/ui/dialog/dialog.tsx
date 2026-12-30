@@ -1,6 +1,5 @@
 import type { ComponentProps } from "@solidjs/web";
 import { type Component, omit } from "solid-js";
-import { useI18n } from "~/integrations/i18n";
 import { Button } from "../button/button";
 import type { ComponentPropsWithClass, ComponentVariantProps } from "../utils/types";
 import {
@@ -11,6 +10,7 @@ import {
   modalRecipe,
   modalTitleRecipe,
 } from "./dialog.recipe";
+import { m } from "~/paraglide/messages.js";
 
 export const closeDialog = (dialogId: string) => {
   document.querySelector<HTMLDialogElement>(`#${dialogId}`)?.close();
@@ -81,11 +81,9 @@ export const DialogDescription: Component<DialogDescriptionProps> = (props) => {
 export type DialogBackdropProps = Record<string, never>;
 
 export const DialogBackdrop: Component<DialogBackdropProps> = (props) => {
-  const { t } = useI18n();
-
   return (
     <form class={modalBackdropRecipe({ class: props.class })} method="dialog">
-      <button type="submit">{t("common.closeDialog")}</button>
+      <button type="submit">{m.common_close_dialog()}</button>
     </form>
   );
 };
@@ -93,11 +91,9 @@ export const DialogBackdrop: Component<DialogBackdropProps> = (props) => {
 export type DialogCloseProps = Omit<ComponentPropsWithClass<typeof Button>, "children">;
 
 export const DialogClose: Component<DialogCloseProps> = (props) => {
-  const { t } = useI18n();
-
   return (
     <form method="dialog">
-      <Button {...props}>{t("common.closeDialog")}</Button>
+      <Button {...props}>{m.common_close_dialog()}</Button>
     </form>
   );
 };

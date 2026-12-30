@@ -6,6 +6,7 @@ export const lintConfig = {
     { name: "vite-plus", specifier: "vite-plus/oxlint-plugin" },
     "eslint-plugin-solid",
     { name: "e18e", specifier: "@e18e/eslint-plugin" },
+    { name: "paraglide", specifier: "@inlang/paraglide-js/eslint" },
   ],
   plugins: ["unicorn", "typescript", "oxc", "import", "jsx-a11y", "vitest", "node"],
   categories: { correctness: "error" },
@@ -41,6 +42,7 @@ export const lintConfig = {
     "unicorn/prefer-array-flat-map": "error",
     "unicorn/prefer-set-has": "error",
     "node/no-process-env": "error",
+    "paraglide/no-dynamic-message-access": ["error", { messageModuleDirectories: ["paraglide"] }],
     // `@e18e/eslint-plugin` recommended config. Oxlint does not expose the
     // plugin's ESLint configs, so the rules are listed explicitly.
     "e18e/prefer-array-at": "error",
@@ -73,6 +75,7 @@ export const lintConfig = {
   ignorePatterns: [
     "worker-configuration.d.ts",
     "src/integrations/jazz/jazz.generated.ts",
+    "src/paraglide/**",
     ".agents/**",
   ],
   overrides: [
